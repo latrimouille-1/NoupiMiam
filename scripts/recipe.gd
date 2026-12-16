@@ -9,7 +9,7 @@ extends RefCounted
 ## Pour ajouter ou modifier une étape, il suffit de changer ce fichier.
 
 const ITEMS := {
-	"branche": {"name": "branche fourchue", "sprite": "branch"},
+	"branche": {"name": "branche", "sprite": "branch"},
 	"tige": {"name": "tige de fer", "sprite": "rod"},
 	"bois": {"name": "bûche", "sprite": "log"},
 	"silex": {"name": "silex", "sprite": "flint"},
@@ -31,14 +31,15 @@ const STEPS := [
 	{
 		"id": "broche",
 		"title": "Construire le tourne-broche",
-		"goal": "apporte 2 branches fourchues et 1 tige de fer au feu de camp.",
+		"goal": "apporte 6 branches (2 trépieds de 3 branches) et 1 tige de fer au feu de camp.",
 		"station": "camp",
-		"needs": {"branche": 2, "tige": 1},
+		"needs": {"branche": 6, "tige": 1},
 		"gestures": 6,
 		"action": "Construire",
-		"spawns": [["branche", Vector2i(6, 20)], ["branche", Vector2i(20, 25)], ["tige", Vector2i(41, 4)]],
-		"chef": "Chef : Bonjour ! Aujourd'hui, on prépare un méchoui de cochon de lait ! D'abord, il faut un tourne-broche : trouve deux branches fourchues et une tige de fer, et apporte-les au feu de camp.",
-		"act": "Tout est là ! Appuie sur « Construire » pour monter le tourne-broche.",
+		"spawns": [["branche", Vector2i(6, 20)], ["branche", Vector2i(20, 25)], ["branche", Vector2i(3, 9)],
+			["branche", Vector2i(27, 15)], ["branche", Vector2i(37, 26)], ["branche", Vector2i(44, 20)], ["tige", Vector2i(41, 4)]],
+		"chef": "Chef : Bonjour ! Aujourd'hui, on prépare un méchoui de cochon de lait ! D'abord, il faut un tourne-broche : deux trépieds de trois branches chacun, et une tige de fer pour la broche. Trouve six branches et la tige, et apporte-les au feu de camp.",
+		"act": "Tout est là ! Appuie sur « Construire » pour monter les deux trépieds et poser la broche.",
 		"done": "Le tourne-broche est monté !",
 	},
 	{

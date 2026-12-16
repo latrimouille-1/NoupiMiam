@@ -7,7 +7,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
 - La recette en 10 étapes :
-  1. Construire le tourne-broche (2 branches fourchues + 1 tige de fer, au feu de camp)
+  1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp)
   2. Faire un feu (3 bûches + 1 silex)
   3. Chasser le cochon de lait (il s'enfuit quand on approche) et le ramener au chef
   4. La marinade sèche : sel, poivre, poudre d'ail, paprika, origan, basilic et thym séchés, puis fouetter
