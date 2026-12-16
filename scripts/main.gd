@@ -1,13 +1,25 @@
 extends Node2D
-## Monde de test : un pré entouré d'arbres, le chef et une tomate.
+## Le pré : le chef, le feu de camp et les étapes du méchoui.
 
 const TILE := 16
-const WORLD_TILES := Vector2i(40, 24)
+const WORLD_TILES := Vector2i(48, 30)
+const Recipe := preload("res://scripts/recipe.gd")
 const TreeScene := preload("res://scenes/tree.tscn")
+const IngredientScene := preload("res://scenes/ingredient.tscn")
+const PigScene := preload("res://scenes/pig.tscn")
+const PIG_CELL := Vector2i(36, 20)
 
+var _near := {}  # stations où se trouve le joueur
+
+@onready var entities: Node2D = $Entities
 @onready var dialogue_panel: PanelContainer = $UI/Dialogue
 @onready var dialogue_label: Label = $UI/Dialogue/Label
-@onready var basket_label: Label = $UI/Basket
+@onready var objective_label: Label = $UI/Hud/Objective
+@onready var bag_label: Label = $UI/Hud/Bag
+@onready var action_box: Control = $UI/ActionBox
+@onready var action_button: Button = $UI/ActionBox/Action
+@onready var progress_bar: ProgressBar = $UI/ActionBox/Progress
+@onready var end_panel: Control = $UI/End
 
 
 func _ready() -> void:
@@ -18,11 +30,24 @@ func _ready() -> void:
 	cam.limit_bottom = world_size.y
 	_plant_trees()
 
-	$Entities/Chef.talk.connect(_show_dialogue)
-	$Entities/Chef.talk_ended.connect(dialogue_panel.hide)
-	Game.inventory_changed.connect(_refresh_basket)
+	for station in get_tree().get_nodes_in_group("station"):
+		station.player_entered.connect(_on_station_entered)
+		station.player_exited.connect(_on_station_exited)
+	Game.inventory_changed.connect(_refresh_ui)
+	Game.progress_changed.connect(_refresh_ui)
+	Game.step_changed.connect(_on_step_changed)
+	action_button.pressed.connect(_on_action)
+	$UI/End/Box/Restart.pressed.connect(_on_restart)
+
 	dialogue_panel.hide()
-	_refresh_basket()
+	_spawn_step_objects()
+	_refresh_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Clavier : Espace ou Entrée font la même chose que le bouton d'action.
+	if event.is_action_pressed("ui_accept") and action_box.visible:
+		_on_action()
 
 
 func _plant_trees() -> void:
@@ -34,22 +59,114 @@ func _plant_trees() -> void:
 		_add_tree(Vector2i(0, y))
 		_add_tree(Vector2i(WORLD_TILES.x - 1, y))
 	# Quelques arbres décoratifs.
-	for cell in [Vector2i(8, 6), Vector2i(9, 6), Vector2i(15, 14), Vector2i(22, 5),
-			Vector2i(27, 17), Vector2i(28, 17), Vector2i(31, 9), Vector2i(12, 18)]:
+	for cell in [Vector2i(8, 6), Vector2i(9, 6), Vector2i(15, 17), Vector2i(22, 6),
+			Vector2i(29, 20), Vector2i(30, 20), Vector2i(35, 8), Vector2i(12, 19),
+			Vector2i(40, 24), Vector2i(41, 24), Vector2i(24, 21), Vector2i(5, 14)]:
 		_add_tree(cell)
 
 
 func _add_tree(cell: Vector2i) -> void:
 	var tree := TreeScene.instantiate()
-	tree.position = Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
+	tree.position = _cell_center(cell)
 	$Entities/Trees.add_child(tree)
 
 
+func _cell_center(cell: Vector2i) -> Vector2:
+	return Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
+
+
+## Fait apparaître les objets (et le cochon) de l'étape qui commence.
+func _spawn_step_objects() -> void:
+	var step := Game.step()
+	for spawn in step.get("spawns", []):
+		var ingredient := IngredientScene.instantiate()
+		ingredient.item_name = spawn[0]
+		ingredient.position = _cell_center(spawn[1])
+		entities.add_child(ingredient)
+	if step.get("pig", false):
+		var pig := PigScene.instantiate()
+		pig.position = _cell_center(PIG_CELL)
+		entities.add_child(pig)
+
+
+func _on_station_entered(station_id: String) -> void:
+	_near[station_id] = true
+	var before := Game.step_index
+	Game.deliver(station_id)
+	if Game.step_index == before:  # sinon _on_step_changed a déjà parlé
+		_show_dialogue(_station_text(station_id))
+	_refresh_ui()
+
+
+func _on_station_exited(station_id: String) -> void:
+	_near.erase(station_id)
+	if _near.is_empty():
+		dialogue_panel.hide()
+	_refresh_ui()
+
+
+func _on_step_changed() -> void:
+	# Différé : l'étape peut se terminer pendant un signal de la physique,
+	# où l'on n'a pas le droit d'ajouter des zones de collision.
+	_spawn_step_objects.call_deferred()
+	var text := ""
+	if Game.step_index > 0:
+		text = Recipe.STEPS[Game.step_index - 1]["done"]
+	for station_id in _near:
+		var next := _station_text(station_id)
+		if next != "":
+			text += "\n" + next
+	_show_dialogue(text)
+	_refresh_ui()
+
+
+func _on_action() -> void:
+	for station_id in _near:
+		if Game.can_act(station_id):
+			Game.act()
+			return
+
+
+func _on_restart() -> void:
+	Game.reset()
+	get_tree().reload_current_scene()
+
+
+## Ce qui s'affiche quand le joueur est à une station.
+func _station_text(station_id: String) -> String:
+	if Game.is_finished():
+		return "Chef : Merci pour ce délicieux méchoui !" if station_id == "chef" else ""
+	var step := Game.step()
+	if step["station"] != station_id:
+		return step["chef"] if station_id == "chef" else ""
+	if not Game.needs_met():
+		if Game.delivered.is_empty():
+			return step["chef"] if station_id == "chef" else "Il faut : %s." % Recipe.describe(Game.missing())
+		return "Il manque encore : %s." % Recipe.describe(Game.missing())
+	return step.get("act", "")
+
+
 func _show_dialogue(text: String) -> void:
-	dialogue_label.text = text
-	dialogue_panel.show()
+	dialogue_label.text = text.strip_edges()
+	dialogue_panel.visible = dialogue_label.text != ""
 
 
-func _refresh_basket() -> void:
-	var carried := ", ".join(Game.inventory) if not Game.inventory.is_empty() else "rien"
-	basket_label.text = "Sac : %s   |   Recette : %d ingrédient(s)" % [carried, Game.basket.size()]
+func _refresh_ui() -> void:
+	if Game.is_finished():
+		objective_label.text = "Le méchoui est prêt !"
+	else:
+		var step := Game.step()
+		objective_label.text = "Étape %d/%d · %s : %s" % [
+			Game.step_index + 1, Game.step_count(), step["title"], step["goal"]]
+	var bag := Recipe.describe(Game.carried())
+	bag_label.text = "Sac : %s" % (bag if bag != "" else "rien")
+
+	var acting := false
+	for station_id in _near:
+		acting = acting or Game.can_act(station_id)
+	action_box.visible = acting
+	if acting:
+		action_button.text = Game.step()["action"]
+		progress_bar.max_value = Game.gestures_needed()
+		progress_bar.value = Game.gestures
+	end_panel.visible = Game.is_finished()

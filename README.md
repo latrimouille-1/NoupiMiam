@@ -1,15 +1,33 @@
 # NoupiMiam
 
-Petit jeu 2D de quêtes : récolter des ingrédients pour cuisiner un plat.
+Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.1)
-- Un pré entouré d'arbres, une caméra qui suit le joueur.
+## Version actuelle (v0.2)
+- Un pré entouré d'arbres, le chef et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
-- Le chef donne une quête : trouver la tomate (en bas à droite du pré) et la lui rapporter.
+- Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
+- La recette en 10 étapes :
+  1. Construire le tourne-broche (2 branches fourchues + 1 tige de fer, au feu de camp)
+  2. Faire un feu (3 bûches + 1 silex)
+  3. Chasser le cochon de lait (il s'enfuit quand on approche) et le ramener au chef
+  4. La marinade sèche : sel, poivre, poudre d'ail, paprika, origan, basilic et thym séchés, puis fouetter
+  5. La farce : tomate, oignon, pain, pomme (ingrédients provisoires), puis mélanger
+  6. Fourrer le cochon avec la farce
+  7. Masser le cochon avec la marinade
+  8. Faire cuire le cochon en tournant la broche (il dore au fil des tours)
+  9. Découper le cochon
+  10. Déguster, puis écran de fin avec « Rejouer »
 
 ## Structure
-- `scenes/` : main, player, chef, ingredient, tree
-- `scripts/game.gd` : état global (inventaire, avancement des quêtes), chargé en autoload `Game`
+- `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.
+- `scripts/game.gd` : état global (sac, étape en cours, objets apportés, gestes faits), chargé en autoload `Game`.
+- `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
+- `scripts/station.gd` : zone d'interaction (le chef, le feu de camp).
+- `scripts/camp.gd` : affichage du feu de camp (tourne-broche, feu, cochon qui dore).
+- `scripts/pig.gd` : le cochon de lait qui se promène et s'enfuit.
+- `scenes/` : main, player, chef, camp, pig, ingredient, tree
 - `assets/sprites/` : sprites provisoires 16x16, à remplacer par de vrais assets (Kenney Tiny Town / Tiny Dungeon)
+- `tests/test_recipe.gd` : joue toute la recette sans interface pour vérifier qu'aucune étape ne bloque :
+  `godot --headless --path . -s tests/test_recipe.gd`
 
 Moteur : Godot 4.8, rendu Compatibility, export Android.

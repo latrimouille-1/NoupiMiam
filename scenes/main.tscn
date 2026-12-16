@@ -1,10 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/grass.png" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/chef.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/ingredient.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/camp.tscn" id="5"]
 
 [sub_resource type="StyleBoxFlat" id="DialogueBox"]
 bg_color = Color(0.13, 0.12, 0.2, 0.9)
@@ -27,6 +27,22 @@ font_size = 10
 outline_size = 3
 outline_color = Color(0, 0, 0, 1)
 
+[sub_resource type="StyleBoxFlat" id="ProgressBg"]
+bg_color = Color(0.13, 0.12, 0.2, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="ProgressFill"]
+bg_color = Color(0.87, 0.44, 0.15, 1)
+
+[sub_resource type="LabelSettings" id="Title"]
+font_size = 14
+outline_size = 3
+outline_color = Color(0, 0, 0, 1)
+
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
 
@@ -35,7 +51,7 @@ texture_repeat = 2
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 0, 640, 384)
+region_rect = Rect2(0, 0, 768, 480)
 
 [node name="Entities" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -44,22 +60,65 @@ y_sort_enabled = true
 y_sort_enabled = true
 
 [node name="Chef" parent="Entities" instance=ExtResource("4")]
-position = Vector2(200, 120)
+position = Vector2(192, 128)
 
-[node name="Tomato" parent="Entities" instance=ExtResource("5")]
-position = Vector2(520, 290)
+[node name="Camp" parent="Entities" instance=ExtResource("5")]
+position = Vector2(264, 152)
 
 [node name="Player" parent="Entities" instance=ExtResource("3")]
-position = Vector2(160, 150)
+position = Vector2(176, 176)
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Basket" type="Label" parent="UI"]
+[node name="Hud" type="VBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
 offset_left = 6.0
 offset_top = 4.0
-offset_right = 380.0
-offset_bottom = 20.0
+offset_right = -6.0
+offset_bottom = 30.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Objective" type="Label" parent="UI/Hud"]
+layout_mode = 2
 label_settings = SubResource("Small")
+autowrap_mode = 3
+
+[node name="Bag" type="Label" parent="UI/Hud"]
+layout_mode = 2
+label_settings = SubResource("Small")
+autowrap_mode = 3
+
+[node name="ActionBox" type="VBoxContainer" parent="UI" groups=["touch_ui"]]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -104.0
+offset_top = -112.0
+offset_right = -8.0
+offset_bottom = -76.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 3
+
+[node name="Action" type="Button" parent="UI/ActionBox"]
+custom_minimum_size = Vector2(96, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "Action"
+
+[node name="Progress" type="ProgressBar" parent="UI/ActionBox"]
+custom_minimum_size = Vector2(96, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("ProgressBg")
+theme_override_styles/fill = SubResource("ProgressFill")
+show_percentage = false
 
 [node name="Dialogue" type="PanelContainer" parent="UI"]
 anchors_preset = 12
@@ -72,9 +131,50 @@ offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
 theme_override_styles/panel = SubResource("DialogueBox")
 
 [node name="Label" type="Label" parent="UI/Dialogue"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 autowrap_mode = 3
+
+[node name="End" type="PanelContainer" parent="UI" groups=["touch_ui"]]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = -50.0
+offset_right = 120.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("DialogueBox")
+
+[node name="Box" type="VBoxContainer" parent="UI/End"]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/End/Box"]
+layout_mode = 2
+text = "Bon appétit !"
+label_settings = SubResource("Title")
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="UI/End/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Le méchoui de cochon de lait est prêt. Merci d'avoir aidé le chef !"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Restart" type="Button" parent="UI/End/Box"]
+custom_minimum_size = Vector2(96, 24)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "Rejouer"
