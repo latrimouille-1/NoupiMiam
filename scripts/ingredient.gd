@@ -4,6 +4,7 @@ extends Area2D
 const Recipe := preload("res://scripts/recipe.gd")
 
 @export var item_name := "tomate"
+@export var spawn_index := -1  ## place dans la liste « spawns » de l'étape
 
 
 func _ready() -> void:
@@ -13,5 +14,6 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
-		Game.add_item(item_name)
+		Sfx.play("pickup")
+		Game.add_item(item_name, spawn_index)
 		queue_free()

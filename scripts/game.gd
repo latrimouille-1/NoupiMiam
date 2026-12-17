@@ -1,25 +1,105 @@
 extends Node
 ## État global du jeu : inventaire et avancement de la recette (autoload « Game »).
+## La partie est sauvegardée à chaque changement, et rechargée au lancement.
 
 signal inventory_changed
 signal step_changed      ## une étape vient d'être terminée (ou la partie recommence)
 signal progress_changed  ## un objet apporté ou un geste fait dans l'étape en cours
 
 const Recipe := preload("res://scripts/recipe.gd")
+const SAVE_VERSION := 1
 
+var save_path := "user://save.json"  # modifiable par les tests
 var inventory: Array[String] = []  # objets portés par le joueur
 var step_index := 0                # étape en cours dans Recipe.STEPS
 var delivered := {}                # objets déjà apportés pour l'étape en cours
 var gestures := 0                  # gestes déjà faits pour l'étape en cours
+var picked: Array[int] = []        # objets de l'étape en cours déjà ramassés (indice dans « spawns »)
+var player_position = null         # Vector2 sauvegardé, ou null pour la position de départ
+var sound_on := true
 
+
+func _ready() -> void:
+	load_game()
+
+
+# --- Sauvegarde ------------------------------------------------------------
+
+## track_player : relève d'abord la position actuelle du joueur.
+func save_game(track_player := true) -> void:
+	var player: Node2D = null
+	if is_inside_tree():  # pas encore le cas pendant le démarrage du moteur
+		player = get_tree().get_first_node_in_group("player")
+	if track_player and player:
+		player_position = player.global_position
+	var data := {
+		"version": SAVE_VERSION,
+		"step": step()["id"] if not is_finished() else "fin",
+		"inventory": inventory,
+		"delivered": delivered,
+		"gestures": gestures,
+		"picked": picked,
+		"player": [player_position.x, player_position.y] if player_position != null else null,
+		"sound_on": sound_on,
+	}
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+
+
+## Recharge la sauvegarde. Renvoie false s'il n'y en a pas (ou si elle est illisible).
+func load_game() -> bool:
+	if not FileAccess.file_exists(save_path):
+		return false
+	var data = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not data is Dictionary or data.get("version") != SAVE_VERSION:
+		return false
+	# L'étape est retrouvée par son nom : si la recette a changé entre-temps, on repart de zéro.
+	var index := Recipe.STEPS.size() if data["step"] == "fin" else _step_index_of(data["step"])
+	if index < 0:
+		return false
+	step_index = index
+	inventory.assign(data["inventory"])
+	delivered = {}
+	for item in data["delivered"]:
+		delivered[item] = int(data["delivered"][item])
+	gestures = int(data["gestures"])
+	picked.assign(data["picked"].map(func(i): return int(i)))
+	player_position = Vector2(data["player"][0], data["player"][1]) if data["player"] != null else null
+	sound_on = data.get("sound_on", true)
+	return true
+
+
+func _step_index_of(step_id: String) -> int:
+	for i in Recipe.STEPS.size():
+		if Recipe.STEPS[i]["id"] == step_id:
+			return i
+	return -1
+
+
+func _notification(what: int) -> void:
+	# Android met l'appli en pause (appel, changement d'appli) ou la ferme.
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+
+
+# --- Partie ----------------------------------------------------------------
 
 func reset() -> void:
 	inventory.clear()
 	step_index = 0
 	delivered = {}
 	gestures = 0
+	picked.clear()
+	player_position = null  # « Rejouer » : retour à la position de départ
+	save_game(false)
 	inventory_changed.emit()
 	step_changed.emit()
+
+
+func set_sound_on(on: bool) -> void:
+	sound_on = on
+	save_game()
 
 
 func step() -> Dictionary:
@@ -41,8 +121,12 @@ func is_done(step_id: String) -> bool:
 	return false
 
 
-func add_item(item: String) -> void:
+## Ramasse un objet. spawn_index : sa place dans la liste « spawns » de l'étape (-1 sinon).
+func add_item(item: String, spawn_index := -1) -> void:
 	inventory.append(item)
+	if spawn_index >= 0:
+		picked.append(spawn_index)
+	save_game()
 	inventory_changed.emit()
 
 
@@ -92,6 +176,7 @@ func deliver(station: String) -> int:
 			delivered[item] = delivered.get(item, 0) + 1
 			moved += 1
 	if moved > 0:
+		save_game()
 		inventory_changed.emit()
 		progress_changed.emit()
 	_check_complete()
@@ -108,6 +193,7 @@ func act() -> void:
 	if is_finished() or not needs_met():
 		return
 	gestures += 1
+	save_game()
 	progress_changed.emit()
 	_check_complete()
 
@@ -118,4 +204,6 @@ func _check_complete() -> void:
 	step_index += 1
 	delivered = {}
 	gestures = 0
+	picked.clear()
+	save_game()
 	step_changed.emit()

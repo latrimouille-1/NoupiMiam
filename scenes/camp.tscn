@@ -33,6 +33,10 @@ texture = ExtResource("4")
 position = Vector2(0, -19)
 texture = ExtResource("5")
 
+[node name="Crackle" type="AudioStreamPlayer2D" parent="."]
+volume_db = -4.0
+max_distance = 200.0
+
 [node name="Body" type="StaticBody2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]

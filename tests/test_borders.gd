@@ -5,6 +5,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 func _run() -> void:
 	var game := root.get_node("Game")
+	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
+	game.reset()
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 5: await physics_frame
 	var main := current_scene

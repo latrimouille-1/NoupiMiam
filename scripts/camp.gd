@@ -9,11 +9,14 @@ var _time := 0.0
 @onready var fire: Sprite2D = $Fire
 @onready var spit: Sprite2D = $Spit
 @onready var pig: Sprite2D = $Pig
+@onready var crackle: AudioStreamPlayer2D = $Crackle
 
 
 func _ready() -> void:
 	Game.step_changed.connect(refresh)
 	Game.progress_changed.connect(refresh)
+	crackle.stream = Sfx.stream("crackle")
+	crackle.finished.connect(crackle.play)  # en boucle tant que le feu brûle
 	refresh()
 
 
@@ -25,6 +28,10 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	spit.visible = Game.is_done("broche")
 	fire.visible = Game.is_done("feu")
+	if fire.visible and not crackle.playing:
+		crackle.play()
+	elif not fire.visible:
+		crackle.stop()
 	pig.visible = Game.is_done("fourrer") and not Game.is_done("deguster")
 	var cooked := 0.0
 	if Game.is_done("cuire"):

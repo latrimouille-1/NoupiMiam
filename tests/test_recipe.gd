@@ -9,6 +9,7 @@ var _errors := 0
 
 func _initialize() -> void:
 	var game: Node = root.get_node("Game")
+	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
 	game.reset()
 	_check(not game.can_act("camp"), "pas d'action avant d'avoir les objets")
 	for step in Recipe.STEPS:
@@ -18,6 +19,8 @@ func _initialize() -> void:
 			for i in step["needs"][item]:
 				game.add_item(item)
 			_check(Recipe.ITEMS.has(item), "objet connu : %s" % item)
+		if step.has("sound"):
+			_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % step["sound"]), "son trouvé : %s" % step["sound"])
 		for spawn in step.get("spawns", []):
 			_check(Recipe.ITEMS.has(spawn[0]), "objet à faire apparaître connu : %s" % spawn[0])
 		_check(game.deliver(other) == 0, "%s : rien ne se dépose à la mauvaise station" % step["id"])
@@ -28,6 +31,8 @@ func _initialize() -> void:
 		_check(game.is_done(step["id"]), "%s : étape terminée" % step["id"])
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
+	for sound in ["pickup", "deliver", "step_done", "finish", "oink", "squeal", "crackle"]:
+		_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % sound), "son trouvé : %s" % sound)
 	game.reset()
 	_check(game.step_index == 0 and not game.is_done("broche"), "remise à zéro")
 	print("Test recette : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

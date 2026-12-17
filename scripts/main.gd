@@ -20,6 +20,7 @@ var _near := {}  # stations où se trouve le joueur
 @onready var action_button: Button = $UI/ActionBox/Action
 @onready var progress_bar: ProgressBar = $UI/ActionBox/Progress
 @onready var end_panel: Control = $UI/End
+@onready var sound_button: Button = $UI/Sound
 
 
 func _ready() -> void:
@@ -39,8 +40,12 @@ func _ready() -> void:
 	Game.step_changed.connect(_on_step_changed)
 	action_button.pressed.connect(_on_action)
 	$UI/End/Box/Restart.pressed.connect(_on_restart)
+	sound_button.pressed.connect(_on_sound_toggled)
 
 	dialogue_panel.hide()
+	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
+		$Entities/Player.global_position = Game.player_position
+		cam.reset_smoothing()
 	_spawn_step_objects()
 	_refresh_ui()
 
@@ -97,15 +102,20 @@ func _cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
 
 
-## Fait apparaître les objets (et le cochon) de l'étape qui commence.
+## Fait apparaître les objets (et le cochon) de l'étape en cours,
+## sauf ceux déjà ramassés avant la dernière sauvegarde.
 func _spawn_step_objects() -> void:
 	var step := Game.step()
-	for spawn in step.get("spawns", []):
+	var spawns: Array = step.get("spawns", [])
+	for i in spawns.size():
+		if i in Game.picked:
+			continue
 		var ingredient := IngredientScene.instantiate()
-		ingredient.item_name = spawn[0]
-		ingredient.position = _cell_center(spawn[1])
+		ingredient.item_name = spawns[i][0]
+		ingredient.spawn_index = i
+		ingredient.position = _cell_center(spawns[i][1])
 		entities.add_child(ingredient)
-	if step.get("pig", false):
+	if step.get("pig", false) and not Game.has_item("cochon"):
 		var pig := PigScene.instantiate()
 		pig.position = _cell_center(PIG_CELL)
 		entities.add_child(pig)
@@ -114,7 +124,8 @@ func _spawn_step_objects() -> void:
 func _on_station_entered(station_id: String) -> void:
 	_near[station_id] = true
 	var before := Game.step_index
-	Game.deliver(station_id)
+	if Game.deliver(station_id) > 0:
+		Sfx.play("deliver")
 	if Game.step_index == before:  # sinon _on_step_changed a déjà parlé
 		_show_dialogue(_station_text(station_id))
 	_refresh_ui()
@@ -128,6 +139,8 @@ func _on_station_exited(station_id: String) -> void:
 
 
 func _on_step_changed() -> void:
+	if Game.step_index > 0:  # pas au moment de « Rejouer »
+		Sfx.play("finish" if Game.is_finished() else "step_done", 0.0)
 	# Différé : l'étape peut se terminer pendant un signal de la physique,
 	# où l'on n'a pas le droit d'ajouter des zones de collision.
 	_spawn_step_objects.call_deferred()
@@ -145,8 +158,15 @@ func _on_step_changed() -> void:
 func _on_action() -> void:
 	for station_id in _near:
 		if Game.can_act(station_id):
+			Sfx.play(Game.step().get("sound", ""))
 			Game.act()
 			return
+
+
+func _on_sound_toggled() -> void:
+	Game.set_sound_on(not Game.sound_on)
+	Sfx.apply_mute()
+	_refresh_ui()
 
 
 func _on_restart() -> void:
@@ -192,3 +212,4 @@ func _refresh_ui() -> void:
 		progress_bar.max_value = Game.gestures_needed()
 		progress_bar.value = Game.gestures
 	end_panel.visible = Game.is_finished()
+	sound_button.text = "Son : oui" if Game.sound_on else "Son : non"
