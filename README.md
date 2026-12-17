@@ -29,5 +29,6 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `assets/sprites/` : sprites provisoires 16x16, à remplacer par de vrais assets (Kenney Tiny Town / Tiny Dungeon)
 - `tests/test_recipe.gd` : joue toute la recette sans interface pour vérifier qu'aucune étape ne bloque :
   `godot --headless --path . -s tests/test_recipe.gd`
+- `tests/test_borders.gd` : pousse le cochon contre chaque bord du pré et vérifie qu'il ne peut pas sortir.
 
 Moteur : Godot 4.8, rendu Compatibility, export Android.

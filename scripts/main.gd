@@ -29,6 +29,7 @@ func _ready() -> void:
 	cam.limit_right = world_size.x
 	cam.limit_bottom = world_size.y
 	_plant_trees()
+	_build_walls(world_size)
 
 	for station in get_tree().get_nodes_in_group("station"):
 		station.player_entered.connect(_on_station_entered)
@@ -63,6 +64,27 @@ func _plant_trees() -> void:
 			Vector2i(29, 20), Vector2i(30, 20), Vector2i(35, 8), Vector2i(12, 19),
 			Vector2i(40, 24), Vector2i(41, 24), Vector2i(24, 21), Vector2i(5, 14)]:
 		_add_tree(cell)
+
+
+## Murs invisibles sur toute la bordure d'arbres : les boîtes de collision des arbres
+## laissent des trous entre elles, assez grands pour que le cochon (ou le joueur) passe.
+func _build_walls(world_size: Vector2) -> void:
+	const MARGIN := 64.0  # les murs débordent vers l'extérieur, pour ne rien laisser filer
+	var walls := StaticBody2D.new()
+	walls.name = "Walls"
+	for rect in [
+		Rect2(-MARGIN, -MARGIN, world_size.x + 2 * MARGIN, MARGIN + TILE),          # haut
+		Rect2(-MARGIN, world_size.y - TILE, world_size.x + 2 * MARGIN, MARGIN + TILE),  # bas
+		Rect2(-MARGIN, -MARGIN, MARGIN + TILE, world_size.y + 2 * MARGIN),          # gauche
+		Rect2(world_size.x - TILE, -MARGIN, MARGIN + TILE, world_size.y + 2 * MARGIN),  # droite
+	]:
+		var shape := RectangleShape2D.new()
+		shape.size = rect.size
+		var collision := CollisionShape2D.new()
+		collision.shape = shape
+		collision.position = rect.get_center()
+		walls.add_child(collision)
+	add_child(walls)
 
 
 func _add_tree(cell: Vector2i) -> void:

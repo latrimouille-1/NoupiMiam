@@ -14,6 +14,10 @@ var _wander_time := 0.0
 
 func _ready() -> void:
 	$CatchZone.body_entered.connect(_on_body_entered)
+	# Le joueur ne doit pas l'écraser contre les murs : on l'attrape par la CatchZone.
+	var player := get_tree().get_first_node_in_group("player") as PhysicsBody2D
+	if player:
+		add_collision_exception_with(player)
 
 
 func _physics_process(delta: float) -> void:
