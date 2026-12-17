@@ -104,6 +104,19 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 9
 text = "Son : oui"
 
+[node name="Vibration" type="Button" parent="UI" groups=["touch_ui"]]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -62.0
+offset_top = 25.0
+offset_right = -6.0
+offset_bottom = 43.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "Vibreur : oui"
+
 [node name="ActionBox" type="VBoxContainer" parent="UI" groups=["touch_ui"]]
 anchors_preset = 3
 anchor_left = 1.0

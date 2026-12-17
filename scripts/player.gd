@@ -2,9 +2,11 @@ extends CharacterBody2D
 ## Déplacement au clavier (PC) ou en gardant le doigt appuyé sur l'écran (mobile).
 
 @export var speed := 70.0
+@export var step_interval := 0.3  ## secondes entre deux bruits de pas
 
 var _touch_target = null  # Vector2 en coordonnées monde, ou null
 var _touch_on_ui := false  # le doigt est posé sur un bouton : on ne bouge pas
+var _step_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -29,7 +31,7 @@ func _to_world(event: InputEvent) -> Vector2:
 	return to_global(make_input_local(event).position)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if dir == Vector2.ZERO and _touch_target != null:
 		var to_target: Vector2 = _touch_target - global_position
@@ -39,3 +41,15 @@ func _physics_process(_delta: float) -> void:
 	if dir.x != 0.0:
 		sprite.flip_h = dir.x < 0.0
 	move_and_slide()
+	_footsteps(delta)
+
+
+## Bruits de pas dans l'herbe, seulement quand le joueur avance vraiment (pas contre un mur).
+func _footsteps(delta: float) -> void:
+	if get_real_velocity().length() < speed * 0.3:
+		_step_time = 0.05  # le prochain pas sonne dès qu'on repart
+		return
+	_step_time -= delta
+	if _step_time <= 0.0:
+		Sfx.footstep()
+		_step_time = step_interval

@@ -17,6 +17,7 @@ var gestures := 0                  # gestes déjà faits pour l'étape en cours
 var picked: Array[int] = []        # objets de l'étape en cours déjà ramassés (indice dans « spawns »)
 var player_position = null         # Vector2 sauvegardé, ou null pour la position de départ
 var sound_on := true
+var vibration_on := true
 
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func save_game(track_player := true) -> void:
 		"picked": picked,
 		"player": [player_position.x, player_position.y] if player_position != null else null,
 		"sound_on": sound_on,
+		"vibration_on": vibration_on,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
@@ -67,6 +69,7 @@ func load_game() -> bool:
 	picked.assign(data["picked"].map(func(i): return int(i)))
 	player_position = Vector2(data["player"][0], data["player"][1]) if data["player"] != null else null
 	sound_on = data.get("sound_on", true)
+	vibration_on = data.get("vibration_on", true)
 	return true
 
 
@@ -99,6 +102,11 @@ func reset() -> void:
 
 func set_sound_on(on: bool) -> void:
 	sound_on = on
+	save_game()
+
+
+func set_vibration_on(on: bool) -> void:
+	vibration_on = on
 	save_game()
 
 

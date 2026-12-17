@@ -21,6 +21,7 @@ var _near := {}  # stations où se trouve le joueur
 @onready var progress_bar: ProgressBar = $UI/ActionBox/Progress
 @onready var end_panel: Control = $UI/End
 @onready var sound_button: Button = $UI/Sound
+@onready var vibration_button: Button = $UI/Vibration
 
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func _ready() -> void:
 	action_button.pressed.connect(_on_action)
 	$UI/End/Box/Restart.pressed.connect(_on_restart)
 	sound_button.pressed.connect(_on_sound_toggled)
+	vibration_button.pressed.connect(_on_vibration_toggled)
 
 	dialogue_panel.hide()
 	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
@@ -169,6 +171,12 @@ func _on_sound_toggled() -> void:
 	_refresh_ui()
 
 
+func _on_vibration_toggled() -> void:
+	Game.set_vibration_on(not Game.vibration_on)
+	Sfx.vibrate([30, 0.5])  # pour sentir que c'est réactivé
+	_refresh_ui()
+
+
 func _on_restart() -> void:
 	Game.reset()
 	get_tree().reload_current_scene()
@@ -213,3 +221,4 @@ func _refresh_ui() -> void:
 		progress_bar.value = Game.gestures
 	end_panel.visible = Game.is_finished()
 	sound_button.text = "Son : oui" if Game.sound_on else "Son : non"
+	vibration_button.text = "Vibreur : oui" if Game.vibration_on else "Vibreur : non"

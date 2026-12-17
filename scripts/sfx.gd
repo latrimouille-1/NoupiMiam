@@ -1,9 +1,30 @@
 extends Node
-## Effets sonores (autoload « Sfx ») : Sfx.play("pickup").
+## Effets sonores et vibrations (autoload « Sfx ») : Sfx.play("pickup").
 ## Les sons sont dans assets/sounds/ ; on peut remplacer un .wav par un vrai son du même nom.
 ## Le bouton « Son » coupe tout le bus Master, y compris les sons placés dans le monde.
+## Le bouton « Vibreur » coupe les vibrations (téléphone seulement).
 
 const POOL_SIZE := 8
+const FOOTSTEPS := ["step_grass_1", "step_grass_2", "step_grass_3"]
+
+## Vibration jouée avec un son : [durée en ms, force de 0 à 1].
+## Plusieurs paires à la suite font un motif : [ms, force, pause en ms, ms, force...].
+const HAPTICS := {
+	"pickup": [18, 0.35],
+	"deliver": [30, 0.5],
+	"hammer": [45, 0.9],
+	"flint": [25, 0.6],
+	"whisk": [15, 0.3],
+	"stir": [15, 0.25],
+	"stuff": [35, 0.5],
+	"brush": [12, 0.2],
+	"creak": [20, 0.35],
+	"chop": [40, 0.8],
+	"eat": [30, 0.4],
+	"step_done": [40, 0.5, 90, 60, 0.7],
+	"finish": [60, 0.6, 120, 60, 0.6, 120, 160, 1.0],
+	"squeal": [120, 0.9],
+}
 
 var _players: Array[AudioStreamPlayer] = []
 var _streams := {}
@@ -32,6 +53,26 @@ func play(sound: String, pitch_jitter := 0.06, volume_db := 0.0) -> void:
 	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	player.volume_db = volume_db
 	player.play()
+	if HAPTICS.has(sound):
+		vibrate(HAPTICS[sound])
+
+
+## Un pas dans l'herbe (son discret, sans vibration).
+func footstep() -> void:
+	play(FOOTSTEPS.pick_random(), 0.12, -10.0)
+
+
+## Vibre selon un motif [ms, force, pause, ms, force, ...].
+func vibrate(pattern: Array) -> void:
+	if not Game.vibration_on or not OS.has_feature("mobile"):
+		return
+	var i := 0
+	while i < pattern.size():
+		Input.vibrate_handheld(pattern[i], pattern[i + 1])
+		if i + 2 >= pattern.size():
+			break
+		await get_tree().create_timer((pattern[i] + pattern[i + 2]) / 1000.0).timeout
+		i += 3
 
 
 func _free_player() -> AudioStreamPlayer:

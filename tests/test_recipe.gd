@@ -31,7 +31,8 @@ func _initialize() -> void:
 		_check(game.is_done(step["id"]), "%s : étape terminée" % step["id"])
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
-	for sound in ["pickup", "deliver", "step_done", "finish", "oink", "squeal", "crackle"]:
+	for sound in ["pickup", "deliver", "step_done", "finish", "oink", "squeal", "crackle", "sizzle",
+			"step_grass_1", "step_grass_2", "step_grass_3"]:
 		_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % sound), "son trouvé : %s" % sound)
 	game.reset()
 	_check(game.step_index == 0 and not game.is_done("broche"), "remise à zéro")
