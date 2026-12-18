@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/grass.png" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/chef.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/camp.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/table.tscn" id="6"]
 
 [sub_resource type="StyleBoxFlat" id="DialogueBox"]
 bg_color = Color(0.13, 0.12, 0.2, 0.9)
@@ -61,6 +62,9 @@ y_sort_enabled = true
 
 [node name="Chef" parent="Entities" instance=ExtResource("4")]
 position = Vector2(192, 128)
+
+[node name="Table" parent="Entities" instance=ExtResource("6")]
+position = Vector2(148, 140)
 
 [node name="Camp" parent="Entities" instance=ExtResource("5")]
 position = Vector2(264, 152)

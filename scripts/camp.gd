@@ -8,7 +8,7 @@ const Recipe := preload("res://scripts/recipe.gd")
 const RAW := Color.WHITE
 const COOKED := Color(0.8, 0.5, 0.3)
 const PIG_FROM := "fourrer"    # le cochon est sur la broche après cette étape...
-const PIG_UNTIL := "deguster"  # ... et jusqu'à celle-ci
+const PIG_UNTIL := "table"     # ... et jusqu'à la table mise (il passe alors dans le plat)
 
 var _time := 0.0
 var _turn := 0.0           # angle affiché de la broche (radians)

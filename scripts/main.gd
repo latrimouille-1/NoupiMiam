@@ -1,5 +1,5 @@
 extends Node2D
-## Le pré : le chef, le feu de camp et les étapes du méchoui.
+## Le pré : le chef, le feu de camp, la table et les étapes du méchoui.
 
 const TILE := 16
 const WORLD_TILES := Vector2i(48, 30)
@@ -16,6 +16,7 @@ const MINIGAMES := {
 	"fire": preload("res://scripts/minigames/fire.gd"),
 	"stuffing": preload("res://scripts/minigames/stuffing.gd"),
 	"cutting": preload("res://scripts/minigames/cutting.gd"),
+	"table_setting": preload("res://scripts/minigames/table_setting.gd"),
 }
 
 var _near := {}  # stations où se trouve le joueur

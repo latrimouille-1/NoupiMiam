@@ -24,6 +24,8 @@ const HAPTICS := {
 	"step_done": [40, 0.5, 90, 60, 0.7],
 	"finish": [60, 0.6, 120, 60, 0.6, 120, 160, 1.0],
 	"squeal": [120, 0.9],
+	"clink": [12, 0.3],
+	"oops": [50, 0.45],
 }
 
 var _players: Array[AudioStreamPlayer] = []

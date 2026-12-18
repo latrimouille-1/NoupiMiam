@@ -11,6 +11,7 @@ var Tripods: GDScript
 var Fire: GDScript
 var Stuffing: GDScript
 var Cutting: GDScript
+var TableSetting: GDScript
 var _errors := 0
 
 
@@ -27,7 +28,8 @@ func _run() -> void:
 	Fire = load("res://scripts/minigames/fire.gd")
 	Stuffing = load("res://scripts/minigames/stuffing.gd")
 	Cutting = load("res://scripts/minigames/cutting.gd")
-	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting]:
+	TableSetting = load("res://scripts/minigames/table_setting.gd")
+	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting, TableSetting]:
 		_check(script != null and script.can_instantiate(), "mini-jeu chargé : %s" % (script.resource_path if script else "?"))
 	# La scène principale (qui précharge tous les mini-jeux) doit se charger avec son script.
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
@@ -45,6 +47,7 @@ func _run() -> void:
 	_test_fire()
 	_test_stuffing()
 	_test_cutting()
+	_test_table()
 	print("Test mini-jeux : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
 
@@ -248,6 +251,46 @@ func _test_cutting() -> void:
 		game.cut_stroke(zigzag)
 	_check(game.finished and game.stars == 1, "découpe en zigzag : %d étoile(s)" % game.stars)
 	game.free()
+
+
+func _test_table() -> void:
+	_check(TableSetting.place_points(3.0) == 2 and TableSetting.place_points(9.0) == 1 and TableSetting.place_points(14.0) == 0,
+			"table : points de précision")
+	# Tout pile à sa place : 3 étoiles.
+	var game := _open(TableSetting)
+	for place in 2:
+		for item in TableSetting.ITEMS:
+			_check(game.drop(item, game.slot_position(place, item) + Vector2(1, -1)) == "placed", "table : %s posé" % item)
+	_check(game.finished and game.stars == 3 and game.errors == 0, "table parfaite : %d étoiles" % game.stars)
+	game.free()
+	# Hors des sets, place déjà prise, mauvais côté.
+	game = _open(TableSetting)
+	_check(game.drop("assiette", Vector2(2, 2)) == "off" and game.errors == 0, "table : hors du set, pas d'erreur")
+	_check(game.drop("fourchette", game.slot_position(0, "couteau")) == "wrong" and game.errors == 1, "table : fourchette à droite = erreur")
+	_check(game.remaining("fourchette") == 2, "table : la fourchette revient sur le plateau")
+	game.drop("assiette", game.slot_position(1, "assiette"))
+	_check(game.drop("assiette", game.slot_position(1, "assiette")) == "taken" and game.remaining("assiette") == 1, "table : place déjà prise")
+	# Objet accepté mais lâché de travers : ramené près de sa place.
+	var far: Vector2 = game.slot_position(0, "verre") + Vector2(12, -12)
+	_check(game.drop("verre", far) == "placed", "table : verre de travers accepté")
+	_check(game.placed[0]["verre"].distance_to(game.slot_position(0, "verre")) <= TableSetting.MAX_OFFSET + 0.01, "table : verre ramené près de sa place")
+	game.free()
+	# Glisser-déposer au doigt depuis le plateau.
+	game = _open(TableSetting)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = game.tray_rect(1).get_center()
+	game._gui_input(press)
+	_check(game.dragging == "fourchette" and game.remaining("fourchette") == 1, "table : fourchette prise sur le plateau")
+	var release := press.duplicate()
+	release.pressed = false
+	release.position = game.slot_position(0, "fourchette") - TableSetting.DRAG_OFFSET
+	game._gui_input(release)
+	_check(game.dragging == "" and game.placed[0].has("fourchette") and game.points == 2, "table : fourchette glissée à sa place")
+	game.free()
+	# Beaucoup d'erreurs : 1 étoile.
+	_check(TableSetting.stars_for(16, 0) == 3 and TableSetting.stars_for(16, 3) == 2 and TableSetting.stars_for(8, 3) == 1, "table : étoiles")
 
 
 func _check(ok: bool, what: String) -> void:

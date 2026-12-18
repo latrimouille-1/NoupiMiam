@@ -1,7 +1,7 @@
 extends RefCounted
 ## Données du jeu : les objets à ramasser et les étapes du méchoui de cochon de lait.
 ##
-## Chaque étape se fait à une « station » (le chef ou le feu de camp) :
+## Chaque étape se fait à une « station » (le chef, le feu de camp ou la table) :
 ## - needs    : objets à y apporter (objet -> quantité) ;
 ## - gestures : nombre d'appuis sur le bouton d'action une fois les objets apportés ;
 ## - minigame : à la place des appuis, le bouton d'action lance ce mini-jeu
@@ -148,10 +148,22 @@ const STEPS := [
 		"done": "Le méchoui est découpé !",
 	},
 	{
+		"id": "table",
+		"title": "Mettre la table",
+		"goal": "mets la table, à côté du chef : assiettes, fourchettes, couteaux et verres.",
+		"station": "table",
+		"minigame": "table_setting",
+		"rating": "Table",
+		"action": "Mettre la table",
+		"chef": "Chef : Le méchoui est découpé ! Avant de manger, il faut mettre la table, juste à côté de moi. Deux couverts : un pour toi, un pour moi.",
+		"act": "Assiette au milieu, fourchette à gauche, couteau à droite, verre en haut à droite !",
+		"done": "La table est mise ! Le méchoui est servi.",
+	},
+	{
 		"id": "deguster",
 		"title": "Déguster",
-		"goal": "retourne voir le chef pour goûter le méchoui.",
-		"station": "chef",
+		"goal": "assieds-toi à table avec le chef pour goûter le méchoui.",
+		"station": "table",
 		"gestures": 3,
 		"action": "Déguster",
 		"sound": "eat",
