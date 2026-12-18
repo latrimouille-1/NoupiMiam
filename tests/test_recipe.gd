@@ -25,12 +25,19 @@ func _initialize() -> void:
 			_check(Recipe.ITEMS.has(spawn[0]), "objet à faire apparaître connu : %s" % spawn[0])
 		_check(game.deliver(other) == 0, "%s : rien ne se dépose à la mauvaise station" % step["id"])
 		game.deliver(step["station"])
+		if step.has("minigame"):
+			_check(ResourceLoader.exists("res://scripts/minigames/%s.gd" % step["minigame"]), "mini-jeu trouvé : %s" % step["minigame"])
+			_check(game.can_act(step["station"]), "%s : mini-jeu possible" % step["id"])
+			game.finish_minigame(3)
 		for i in step.get("gestures", 0):
 			_check(game.can_act(step["station"]), "%s : geste %d possible" % [step["id"], i + 1])
 			game.act()
 		_check(game.is_done(step["id"]), "%s : étape terminée" % step["id"])
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
+	var rating: Array = game.rating()
+	_check(rating[0] == 9 and rating[1] == 9 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
+	_check(game.rating_title(7, 9) == "Délicieux !" and game.rating_title(3, 9) == "Correct", "appréciations")
 	for sound in ["pickup", "deliver", "step_done", "finish", "oink", "squeal", "crackle", "sizzle",
 			"step_grass_1", "step_grass_2", "step_grass_3"]:
 		_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % sound), "son trouvé : %s" % sound)

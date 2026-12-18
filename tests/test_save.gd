@@ -23,6 +23,7 @@ func _run() -> void:
 	game.add_item("branche", 1)
 	game.add_item("tige", 6)
 	game.player_position = Vector2(300, 200)
+	game.scores = {"marinade": 2}
 	game.save_game(false)
 
 	game.inventory.clear()
@@ -34,6 +35,7 @@ func _run() -> void:
 	_check(game.delivered == {"branche": 1}, "objets déposés retrouvés : %s" % [game.delivered])
 	_check(game.picked == ([0, 1, 6] as Array[int]), "objets ramassés retrouvés : %s" % [game.picked])
 	_check(game.player_position == Vector2(300, 200), "position du joueur retrouvée")
+	_check(game.scores == {"marinade": 2}, "étoiles des mini-jeux retrouvées : %s" % [game.scores])
 
 	# Le pré ne fait réapparaître que les objets pas encore ramassés.
 	change_scene_to_file("res://scenes/main.tscn")

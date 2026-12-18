@@ -4,6 +4,8 @@ extends RefCounted
 ## Chaque étape se fait à une « station » (le chef ou le feu de camp) :
 ## - needs    : objets à y apporter (objet -> quantité) ;
 ## - gestures : nombre d'appuis sur le bouton d'action une fois les objets apportés ;
+## - minigame : à la place des appuis, le bouton d'action lance ce mini-jeu
+##              (scripts/minigames/<minigame>.gd), noté de 1 à 3 étoiles ;
 ## - spawns   : objets qui apparaissent dans le pré au début de l'étape (case de la grille) ;
 ## - pig      : fait apparaître le cochon de lait à attraper ;
 ## - sound    : son joué à chaque geste (fichier assets/sounds/<sound>.wav).
@@ -74,13 +76,13 @@ const STEPS := [
 		"goal": "rapporte au chef les épices et les herbes de la marinade.",
 		"station": "chef",
 		"needs": {"sel": 1, "poivre": 1, "ail": 1, "paprika": 1, "origan": 1, "basilic": 1, "thym": 1},
-		"gestures": 10,
-		"action": "Fouetter",
-		"sound": "whisk",
+		"minigame": "dosage",
+		"rating": "Doser la marinade",
+		"action": "Doser",
 		"spawns": [["sel", Vector2i(4, 4)], ["poivre", Vector2i(24, 3)], ["ail", Vector2i(44, 26)], ["paprika", Vector2i(28, 27)],
 			["origan", Vector2i(17, 14)], ["basilic", Vector2i(38, 12)], ["thym", Vector2i(10, 22)]],
 		"chef": "Chef : Préparons la marinade sèche ! Il me faut 2 c. à soupe de sel, 2 de poivre, 2 de poudre d'ail, 1 de paprika, 1 d'origan séché, 1 de basilic séché et 1 de thym séché.",
-		"act": "Chef : Tout y est ! Mélange tout dans le grand récipient et fouette bien pour homogénéiser.",
+		"act": "Chef : Tout y est ! Dose bien chaque épice, cuillère par cuillère, puis on mélange tout.",
 		"done": "Chef : Parfait, la marinade est prête !",
 	},
 	{
@@ -114,9 +116,9 @@ const STEPS := [
 		"title": "Masser le cochon",
 		"goal": "badigeonne le cochon avec la marinade, au feu de camp.",
 		"station": "camp",
-		"gestures": 10,
+		"minigame": "basting",
+		"rating": "Badigeonner le cochon",
 		"action": "Badigeonner",
-		"sound": "brush",
 		"chef": "Chef : Badigeonne généreusement le cochon avec la marinade, avec le balai à marinade.",
 		"act": "Masse le cochon et badigeonne-le bien avec la marinade !",
 		"done": "Le cochon est bien mariné.",
@@ -124,13 +126,13 @@ const STEPS := [
 	{
 		"id": "cuire",
 		"title": "Faire cuire le cochon",
-		"goal": "tourne la broche jusqu'à ce que le cochon soit doré.",
+		"goal": "fais dorer le cochon des deux côtés, sans le brûler.",
 		"station": "camp",
-		"gestures": 30,
-		"action": "Tourner",
-		"sound": "creak",
+		"minigame": "cooking",
+		"rating": "Cuisson",
+		"action": "Cuire",
 		"chef": "Chef : Fais cuire le cochon en tournant la broche, doucement et régulièrement.",
-		"act": "Tourne la broche pour que le cochon dore de tous les côtés !",
+		"act": "Tourne la broche et surveille le feu pour que le cochon dore de tous les côtés !",
 		"done": "Le cochon est doré et croustillant !",
 	},
 	{

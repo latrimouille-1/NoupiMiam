@@ -8,8 +8,14 @@ const TreeScene := preload("res://scenes/tree.tscn")
 const IngredientScene := preload("res://scenes/ingredient.tscn")
 const PigScene := preload("res://scenes/pig.tscn")
 const PIG_CELL := Vector2i(36, 20)
+const MINIGAMES := {
+	"dosage": preload("res://scripts/minigames/dosage.gd"),
+	"basting": preload("res://scripts/minigames/basting.gd"),
+	"cooking": preload("res://scripts/minigames/cooking.gd"),
+}
 
 var _near := {}  # stations où se trouve le joueur
+var _minigame: MiniGame = null  # mini-jeu ouvert, s'il y en a un
 
 @onready var entities: Node2D = $Entities
 @onready var dialogue_panel: PanelContainer = $UI/Dialogue
@@ -54,7 +60,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Clavier : Espace ou Entrée font la même chose que le bouton d'action.
-	if event.is_action_pressed("ui_accept") and action_box.visible:
+	if event.is_action_pressed("ui_accept") and action_box.visible and _minigame == null:
 		_on_action()
 
 
@@ -160,9 +166,50 @@ func _on_step_changed() -> void:
 func _on_action() -> void:
 	for station_id in _near:
 		if Game.can_act(station_id):
-			Sfx.play(Game.step().get("sound", ""))
-			Game.act()
+			if Game.step().has("minigame"):
+				_open_minigame(Game.step()["minigame"])
+			else:
+				Sfx.play(Game.step().get("sound", ""))
+				Game.act()
 			return
+
+
+func _open_minigame(minigame_id: String) -> void:
+	_minigame = MINIGAMES[minigame_id].new()
+	_minigame.done.connect(_on_minigame_done)
+	$UI.add_child(_minigame)
+	$Entities/Player.set_frozen(true)
+	dialogue_panel.hide()
+	_refresh_ui()
+
+
+func _on_minigame_done(stars: int) -> void:
+	_minigame.queue_free()
+	_minigame = null
+	$Entities/Player.set_frozen(false)
+	Game.finish_minigame(stars)
+	_refresh_ui()
+
+
+## Écran de fin : les étoiles de chaque mini-jeu et l'appréciation du méchoui.
+func _fill_end_panel() -> void:
+	var rating := Game.rating()
+	$UI/End/Box/Title.text = "Bon appétit ! %s" % rating[2]
+	$UI/End/Box/Text.text = "Le méchoui de cochon de lait est prêt : %d étoiles sur %d." % [rating[0], rating[1]]
+	var scores: VBoxContainer = $UI/End/Box/Scores
+	for child in scores.get_children():
+		child.queue_free()
+	for step in Recipe.STEPS:
+		if not step.has("minigame"):
+			continue
+		var row := HBoxContainer.new()
+		var name_label := Label.new()
+		name_label.text = step["rating"]
+		name_label.add_theme_font_size_override("font_size", 10)
+		name_label.custom_minimum_size = Vector2(130, 0)
+		row.add_child(name_label)
+		row.add_child(MiniGame.star_row(Game.scores.get(step["id"], 0), 3, 1))
+		scores.add_child(row)
 
 
 func _on_sound_toggled() -> void:
@@ -214,11 +261,14 @@ func _refresh_ui() -> void:
 	var acting := false
 	for station_id in _near:
 		acting = acting or Game.can_act(station_id)
+	acting = acting and _minigame == null
 	action_box.visible = acting
 	if acting:
 		action_button.text = Game.step()["action"]
 		progress_bar.max_value = Game.gestures_needed()
 		progress_bar.value = Game.gestures
+	if Game.is_finished() and not end_panel.visible:
+		_fill_end_panel()
 	end_panel.visible = Game.is_finished()
 	sound_button.text = "Son : oui" if Game.sound_on else "Son : non"
 	vibration_button.text = "Vibreur : oui" if Game.vibration_on else "Vibreur : non"

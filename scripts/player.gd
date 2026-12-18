@@ -19,6 +19,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_touch_target = _to_world(event)
 
 
+## Gèle le joueur (pendant un mini-jeu) : il ne bouge plus et oublie le doigt posé.
+func set_frozen(frozen: bool) -> void:
+	set_physics_process(not frozen)
+	set_process_unhandled_input(not frozen)
+	_touch_target = null
+	_touch_on_ui = false
+
+
 ## Les boutons de l'interface (groupe « touch_ui ») ne doivent pas faire marcher le joueur.
 func _is_on_ui(screen_pos: Vector2) -> bool:
 	for control: Control in get_tree().get_nodes_in_group("touch_ui"):

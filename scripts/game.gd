@@ -16,6 +16,7 @@ var delivered := {}                # objets déjà apportés pour l'étape en co
 var gestures := 0                  # gestes déjà faits pour l'étape en cours
 var picked: Array[int] = []        # objets de l'étape en cours déjà ramassés (indice dans « spawns »)
 var player_position = null         # Vector2 sauvegardé, ou null pour la position de départ
+var scores := {}                   # étoiles gagnées à chaque mini-jeu : id d'étape -> 1 à 3
 var sound_on := true
 var vibration_on := true
 
@@ -40,6 +41,7 @@ func save_game(track_player := true) -> void:
 		"delivered": delivered,
 		"gestures": gestures,
 		"picked": picked,
+		"scores": scores,
 		"player": [player_position.x, player_position.y] if player_position != null else null,
 		"sound_on": sound_on,
 		"vibration_on": vibration_on,
@@ -67,6 +69,11 @@ func load_game() -> bool:
 		delivered[item] = int(data["delivered"][item])
 	gestures = int(data["gestures"])
 	picked.assign(data["picked"].map(func(i): return int(i)))
+	scores = {}
+	for step_id in data.get("scores", {}):
+		scores[step_id] = int(data["scores"][step_id])
+	if step().has("minigame"):
+		gestures = 0  # un mini-jeu interrompu (appli fermée) se rejoue en entier
 	player_position = Vector2(data["player"][0], data["player"][1]) if data["player"] != null else null
 	sound_on = data.get("sound_on", true)
 	vibration_on = data.get("vibration_on", true)
@@ -94,6 +101,7 @@ func reset() -> void:
 	delivered = {}
 	gestures = 0
 	picked.clear()
+	scores = {}
 	player_position = null  # « Rejouer » : retour à la position de départ
 	save_game(false)
 	inventory_changed.emit()
@@ -166,7 +174,37 @@ func needs_met() -> bool:
 
 
 func gestures_needed() -> int:
+	if step().has("minigame"):
+		return 1  # le mini-jeu compte comme un seul geste
 	return step().get("gestures", 0)
+
+
+## Fin du mini-jeu de l'étape en cours : on note les étoiles et l'étape se termine.
+func finish_minigame(stars: int) -> void:
+	if is_finished() or not step().has("minigame"):
+		return
+	scores[step()["id"]] = clampi(stars, 1, 3)
+	act()
+
+
+## Note finale : [étoiles gagnées, étoiles possibles, appréciation].
+func rating() -> Array:
+	var total := 0
+	var best := 0
+	for s in Recipe.STEPS:
+		if s.has("minigame"):
+			best += 3
+			total += scores.get(s["id"], 0)
+	return [total, best, rating_title(total, best)]
+
+
+static func rating_title(total: int, best: int) -> String:
+	var ratio := float(total) / maxi(1, best)
+	if ratio >= 0.99:
+		return "Digne d'un grand chef !"
+	if ratio >= 0.6:
+		return "Délicieux !"
+	return "Correct"
 
 
 ## Le joueur arrive à une station : il y dépose ce que l'étape en cours demande.
