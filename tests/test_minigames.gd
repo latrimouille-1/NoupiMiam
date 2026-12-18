@@ -225,6 +225,8 @@ func _test_stuffing() -> void:
 
 
 func _test_cutting() -> void:
+	_check(Cutting.cut_points(1.5, 3.0) == 2 and Cutting.cut_points(1.5, 7.0) == 1 and Cutting.cut_points(5.0, 6.0) == 0,
+			"découpe : points selon l'écart moyen et l'écart maximal")
 	# Traits bien droits sur chaque ligne : 3 étoiles.
 	var game := _open(Cutting)
 	var rect: Rect2 = game.pig_rect()
@@ -234,23 +236,48 @@ func _test_cutting() -> void:
 				Vector2(x - 1, rect.end.y + 5)])) == i, "découpe : trait %d accepté" % i)
 	_check(game.finished and game.stars == 3, "découpe parfaite : %d étoiles" % game.stars)
 	game.free()
-	# Trait trop court ou trop loin des lignes : refusé.
+	# Trait trop court, ou hors du cochon : refusé sans erreur.
 	game = _open(Cutting)
 	rect = game.pig_rect()
 	var x0: float = game.line_x(0)
 	_check(game.cut_stroke(PackedVector2Array([Vector2(x0, rect.position.y), Vector2(x0, rect.position.y + 10)])) == -1,
 			"découpe : trait trop court refusé")
-	_check(game.cut_stroke(PackedVector2Array([Vector2(rect.position.x - 60, rect.position.y), Vector2(rect.position.x - 60, rect.end.y)])) == -1,
-			"découpe : trait hors du cochon refusé")
+	_check(game.cut_stroke(PackedVector2Array([Vector2(rect.position.x - 60, rect.position.y), Vector2(rect.position.x - 60, rect.end.y)])) == -1
+			and game.errors == 0, "découpe : trait hors du cochon refusé")
+	# Geste rapide en biais (deux points seulement, hors du cochon) : mesuré sur tout le trait, pas parfait.
+	var x1: float = game.line_x(1)
+	_check(game.cut_stroke(PackedVector2Array([Vector2(x1 - 10, rect.position.y - 10), Vector2(x1 + 10, rect.end.y + 10)])) == 1
+			and game.cuts[1] == 0, "découpe : geste rapide en biais = tranche ratée (%s)" % game.cuts.get(1))
+	# Entaille entre deux lignes : une erreur, et rien n'est coupé.
+	var between: float = (game.line_x(2) + game.line_x(3)) / 2.0
+	_check(game.cut_stroke(PackedVector2Array([Vector2(between, rect.position.y - 4), Vector2(between, rect.end.y + 4)])) == -1
+			and game.errors == 1, "découpe : entaille entre deux lignes = erreur")
+	# Ligne déjà coupée : refusée, sans erreur.
+	_check(game.cut_stroke(PackedVector2Array([Vector2(x1, rect.position.y - 4), Vector2(x1, rect.end.y + 4)])) == -1
+			and game.errors == 1, "découpe : ligne déjà coupée refusée")
+	# Bien droit mais pas jusqu'au bout : un point de moins.
+	var x2: float = game.line_x(2)
+	game.cut_stroke(PackedVector2Array([Vector2(x2, rect.position.y - 4), Vector2(x2, rect.position.y + rect.size.y * 0.75)]))
+	_check(game.cuts.get(2) == 1, "découpe : tranche pas finie = 1 point (%s)" % game.cuts.get(2))
+	# Légèrement penché (5 pixels au pire) : 1 point.
+	var x3: float = game.line_x(3)
+	game.cut_stroke(PackedVector2Array([Vector2(x3 - 5, rect.position.y), Vector2(x3 + 5, rect.end.y)]))
+	_check(game.cuts.get(3) == 1, "découpe : trait penché = 1 point (%s)" % game.cuts.get(3))
+	game.free()
 	# Traits en zigzag : 1 étoile.
+	game = _open(Cutting)
+	rect = game.pig_rect()
 	for i in Cutting.LINES.size():
 		var x: float = game.line_x(i)
 		var zigzag := PackedVector2Array()
 		for k in 9:
-			zigzag.append(Vector2(x + (14.0 if k % 2 == 0 else -14.0), rect.position.y + k * rect.size.y / 8.0))
+			zigzag.append(Vector2(x + (8.0 if k % 2 == 0 else -8.0), rect.position.y + k * rect.size.y / 8.0))
 		game.cut_stroke(zigzag)
 	_check(game.finished and game.stars == 1, "découpe en zigzag : %d étoile(s)" % game.stars)
 	game.free()
+	# Étoiles : 8 points sur 8 = 3 ; une seule entaille ratée en plus fait perdre la 3e étoile.
+	_check(Cutting.stars_for([2, 2, 2, 2], 0) == 3 and Cutting.stars_for([2, 2, 2, 1], 1) == 2
+			and Cutting.stars_for([1, 1, 1, 1], 1) == 1, "découpe : étoiles")
 
 
 func _test_table() -> void:
