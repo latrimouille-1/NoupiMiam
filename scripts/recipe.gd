@@ -8,7 +8,10 @@ extends RefCounted
 ##              (scripts/minigames/<minigame>.gd), noté de 1 à 3 étoiles ;
 ## - spawns   : objets qui apparaissent dans le pré au début de l'étape (case de la grille) ;
 ## - pig      : fait apparaître le cochon de lait à attraper ;
-## - sound    : son joué à chaque geste (fichier assets/sounds/<sound>.wav).
+## - sound    : son joué à chaque geste (fichier assets/sounds/<sound>.wav) ;
+## - product  : ce que le chef prépare avec les objets apportés (il remplace ces objets sur la table) ;
+## - uses     : objets posés sur la table qu'on emporte pour cette étape (ils quittent la table une fois finie).
+## Ce qu'on apporte au chef est posé sur la table à côté de lui.
 ## Pour ajouter ou modifier une étape, il suffit de changer ce fichier.
 
 const ITEMS := {
@@ -28,6 +31,9 @@ const ITEMS := {
 	"oignon": {"name": "oignon", "sprite": "onion"},
 	"pain": {"name": "pain", "sprite": "bread"},
 	"pomme": {"name": "pomme", "sprite": "apple"},
+	# Préparés par le chef (ils ne se ramassent pas) :
+	"marinade": {"name": "marinade sèche", "sprite": "bowl_marinade"},
+	"farce": {"name": "farce", "sprite": "bowl_stuffing"},
 }
 
 const STEPS := [
@@ -76,6 +82,7 @@ const STEPS := [
 		"goal": "rapporte au chef les épices et les herbes de la marinade.",
 		"station": "chef",
 		"needs": {"sel": 1, "poivre": 1, "ail": 1, "paprika": 1, "origan": 1, "basilic": 1, "thym": 1},
+		"product": "marinade",
 		"minigame": "dosage",
 		"rating": "Marinade",
 		"action": "Doser",
@@ -93,6 +100,7 @@ const STEPS := [
 		"minigame": "stuffing",
 		"rating": "Farce",
 		"needs": {"tomate": 1, "oignon": 1, "pain": 1, "pomme": 1},
+		"product": "farce",
 		"action": "Préparer",
 		"spawns": [["tomate", Vector2i(32, 18)], ["oignon", Vector2i(42, 8)], ["pain", Vector2i(18, 26)], ["pomme", Vector2i(26, 12)]],
 		"chef": "Chef : Maintenant, la farce ! Trouve-moi une tomate, un oignon, du pain et une pomme.",
@@ -104,6 +112,7 @@ const STEPS := [
 		"title": "Fourrer le cochon",
 		"goal": "va au feu de camp et fourre le cochon avec la farce.",
 		"station": "camp",
+		"uses": ["cochon", "farce"],
 		"gestures": 6,
 		"action": "Fourrer",
 		"sound": "stuff",
@@ -116,6 +125,7 @@ const STEPS := [
 		"title": "Masser le cochon",
 		"goal": "badigeonne le cochon avec la marinade, au feu de camp.",
 		"station": "camp",
+		"uses": ["marinade"],
 		"minigame": "basting",
 		"rating": "Badigeon",
 		"action": "Badigeonner",
@@ -189,3 +199,36 @@ static func describe(items: Dictionary) -> String:
 		var n: int = items[item]
 		parts.append(item_name(item) if n == 1 else "%d × %s" % [n, item_name(item)])
 	return ", ".join(parts)
+
+
+## Ce qui est posé sur la table, dans l'ordre où c'est arrivé : [étape, objet] pour chaque objet.
+## - étape en cours au chef : ce qu'on lui a déjà apporté (delivered) ;
+## - étape finie au chef : son « product » s'il en a un (les ingrédients ont servi), sinon les objets apportés ;
+## - un objet quitte la table quand une étape qui l'utilise (« uses ») est finie.
+static func table_items(step_index: int, delivered: Dictionary) -> Array:
+	var result := []
+	for i in mini(step_index + 1, STEPS.size()):
+		var step: Dictionary = STEPS[i]
+		if step["station"] != "chef":
+			continue
+		var items := {}
+		if i == step_index:
+			items = delivered
+		elif step.has("product"):
+			items = {step["product"]: 1}
+		else:
+			items = step.get("needs", {})
+		for item in items:
+			if _used_before(item, i, step_index):
+				continue
+			for k in items[item]:
+				result.append([step["id"], item])
+	return result
+
+
+## Vrai si une étape finie, après l'étape « from », a emporté cet objet.
+static func _used_before(item: String, from: int, step_index: int) -> bool:
+	for j in range(from + 1, mini(step_index, STEPS.size())):
+		if item in STEPS[j].get("uses", []):
+			return true
+	return false

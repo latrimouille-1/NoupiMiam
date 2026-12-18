@@ -41,6 +41,27 @@ func _initialize() -> void:
 	for sound in ["pickup", "deliver", "clink", "oops", "step_done", "finish", "oink", "squeal", "crackle", "sizzle",
 			"step_grass_1", "step_grass_2", "step_grass_3"]:
 		_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % sound), "son trouvé : %s" % sound)
+	# Ce qui est posé sur la table au fil de la recette.
+	var idx := func(id: String) -> int:
+		for i in Recipe.STEPS.size():
+			if Recipe.STEPS[i]["id"] == id:
+				return i
+		return -1
+	var on_table := func(id: String, delivered: Dictionary) -> Array:
+		return Recipe.table_items(idx.call(id), delivered).map(func(e: Array) -> String: return e[1])
+	_check(on_table.call("broche", {}) == [], "table : vide au début")
+	_check(on_table.call("cochon", {"cochon": 1}) == ["cochon"], "table : le cochon apporté au chef")
+	_check(on_table.call("marinade", {"sel": 1, "poivre": 1}) == ["cochon", "sel", "poivre"], "table : épices apportées une à une")
+	_check(on_table.call("farce", {"tomate": 1}) == ["cochon", "marinade", "tomate"], "table : marinade préparée, épices parties")
+	_check(on_table.call("fourrer", {}) == ["cochon", "marinade", "farce"], "table : farce préparée, ingrédients partis")
+	_check(on_table.call("masser", {}) == ["marinade"], "table : cochon et farce partis au feu")
+	_check(on_table.call("cuire", {}) == [], "table : marinade partie au feu")
+	_check(Recipe.table_items(Recipe.STEPS.size(), {}) == [], "table : vide à la fin")
+	for step in Recipe.STEPS:
+		if step.has("product"):
+			_check(Recipe.ITEMS.has(step["product"]), "préparation connue : %s" % step["product"])
+		for item in step.get("uses", []):
+			_check(Recipe.ITEMS.has(item), "objet utilisé connu : %s" % item)
 	game.reset()
 	_check(game.step_index == 0 and not game.is_done("broche"), "remise à zéro")
 	print("Test recette : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

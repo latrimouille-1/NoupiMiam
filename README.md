@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.7)
+## Version actuelle (v0.8)
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
@@ -13,6 +13,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   Bouton « Son : oui / non » en haut à droite.
 - Vibrations courtes avec les effets sonores (téléphone seulement), réglées dans `Sfx.HAPTICS`.
   Bouton « Vibreur : oui / non » sous celui du son.
+- La table du chef : le cochon, les pots d'épices et les ingrédients qu'on lui apporte y sont posés ;
+  une fois la marinade ou la farce préparée, les ingrédients disparaissent et le saladier apparaît.
+  Le cochon et la farce partent au feu quand on fourre le cochon, la marinade quand on l'a badigeonné.
 - Animations du feu de camp : le cochon arrive sur la broche, tourne d'un quart de tour à chaque « Tourner »
   et dore, la graisse goutte, la fumée monte, le feu s'embrase ; éclats de marinade, de viande et gerbe dorée.
 - La recette en 11 étapes :
@@ -30,7 +33,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   7. Masser le cochon : mini-jeu **Badigeonner**, couvrir tout le cochon du doigt avant la fin du temps
   8. Faire cuire le cochon : mini-jeu **Cuire**, chaque face a sa jauge ; tourner souvent (la face du bas
      cuit de plus en plus vite), remettre des bûches quand le feu baisse, et servir quand tout est doré
-  9. Découper le cochon : mini-jeu **Découpe**, trancher d'un trait de haut en bas le long des 4 pointillés
+  9. Découper le cochon : mini-jeu **Découpe**, trancher d'un trait de haut en bas pile sur les 4 pointillés ;
+     la tranche est notée sur l'écart moyen et le pire écart, il faut aller jusqu'en bas, et chaque
+     entaille à côté des pointillés coûte un point
   10. Mettre la table, à côté du chef : mini-jeu **Table**, faire glisser assiettes, fourchettes, couteaux et verres
       sur les deux sets (assiette au milieu, fourchette à gauche, couteau à droite, verre en haut à droite) ;
       un objet mal placé revient sur le plateau, et plus il est posé près de sa place, plus il rapporte.
@@ -48,7 +53,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
   `cooking.gd`, `cutting.gd` et `table_setting.gd` en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
 - `scripts/station.gd` : zone d'interaction (le chef, le feu de camp, la table).
-- `scripts/table.gd` : la table, mise après le mini-jeu, avec le plat du méchoui qui se vide quand on déguste.
+- `scripts/table.gd` : la table. Ce qu'on apporte au chef y est posé ; après la marinade et la farce, les ingrédients
+  laissent place au saladier préparé (`product` dans la recette) ; ce qui part au feu quitte la table (`uses`).
+  Puis la table est mise, avec le plat du méchoui qui se vide quand on déguste.
 - `scripts/camp.gd` : feu de camp (tourne-broche, feu, cochon) et ses animations.
 - `scripts/pig.gd` : le cochon de lait qui se promène et s'enfuit.
 - `scenes/` : main, player, chef, camp, table, pig, ingredient, tree
