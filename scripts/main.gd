@@ -12,6 +12,10 @@ const MINIGAMES := {
 	"dosage": preload("res://scripts/minigames/dosage.gd"),
 	"basting": preload("res://scripts/minigames/basting.gd"),
 	"cooking": preload("res://scripts/minigames/cooking.gd"),
+	"tripods": preload("res://scripts/minigames/tripods.gd"),
+	"fire": preload("res://scripts/minigames/fire.gd"),
+	"stuffing": preload("res://scripts/minigames/stuffing.gd"),
+	"cutting": preload("res://scripts/minigames/cutting.gd"),
 }
 
 var _near := {}  # stations où se trouve le joueur
@@ -199,17 +203,21 @@ func _fill_end_panel() -> void:
 	var scores: VBoxContainer = $UI/End/Box/Scores
 	for child in scores.get_children():
 		child.queue_free()
+	# Deux colonnes « nom + étoiles », pour que les 7 mini-jeux tiennent sur l'écran du téléphone.
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 1)
+	scores.add_child(grid)
 	for step in Recipe.STEPS:
 		if not step.has("minigame"):
 			continue
-		var row := HBoxContainer.new()
 		var name_label := Label.new()
 		name_label.text = step["rating"]
 		name_label.add_theme_font_size_override("font_size", 10)
-		name_label.custom_minimum_size = Vector2(130, 0)
-		row.add_child(name_label)
-		row.add_child(MiniGame.star_row(Game.scores.get(step["id"], 0), 3, 1))
-		scores.add_child(row)
+		name_label.custom_minimum_size = Vector2(62, 0)
+		grid.add_child(name_label)
+		grid.add_child(MiniGame.star_row(Game.scores.get(step["id"], 0), 3, 1))
 
 
 func _on_sound_toggled() -> void:

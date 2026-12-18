@@ -200,7 +200,7 @@ func rating() -> Array:
 
 static func rating_title(total: int, best: int) -> String:
 	var ratio := float(total) / maxi(1, best)
-	if ratio >= 0.99:
+	if ratio >= 0.9:
 		return "Digne d'un grand chef !"
 	if ratio >= 0.6:
 		return "Délicieux !"

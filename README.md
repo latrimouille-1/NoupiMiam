@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.5)
+## Version actuelle (v0.6)
 - Un pré entouré d'arbres, le chef et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
@@ -16,18 +16,22 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - Animations du feu de camp : le cochon arrive sur la broche, tourne d'un quart de tour à chaque « Tourner »
   et dore, la graisse goutte, la fumée monte, le feu s'embrase ; éclats de marinade, de viande et gerbe dorée.
 - La recette en 10 étapes :
-  1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp)
-  2. Faire un feu (3 bûches + 1 silex)
+  1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp),
+     puis le mini-jeu **Trépieds** : taper quand le curseur passe dans la zone verte pour enfoncer chaque branche
+     (le curseur accélère à chaque branche)
+  2. Faire un feu (3 bûches + 1 silex), puis le mini-jeu **Feu** : frotter le silex en glissant le doigt de gauche
+     à droite pour faire des étincelles, puis garder « Souffler » appuyé pour tenir la flamme dans la zone
   3. Chasser le cochon de lait (il s'enfuit quand on approche) et le ramener au chef
   4. La marinade sèche : sel, poivre, poudre d'ail, paprika, origan, basilic et thym séchés,
      puis le mini-jeu **Doser** : arrêter chaque cuillère pile à ras bord (2 de sel, 2 de poivre…)
-  5. La farce : tomate, oignon, pain, pomme (ingrédients provisoires), puis mélanger
+  5. La farce : tomate, oignon, pain, pomme (ingrédients provisoires), puis le mini-jeu **Farce** : retenir l'ordre
+     montré par le chef (3, puis 4, puis 5 ingrédients) et le refaire
   6. Fourrer le cochon avec la farce
   7. Masser le cochon : mini-jeu **Badigeonner**, couvrir tout le cochon du doigt avant la fin du temps
   8. Faire cuire le cochon : mini-jeu **Cuire**, chaque face a sa jauge ; tourner souvent (la face du bas
      cuit de plus en plus vite), remettre des bûches quand le feu baisse, et servir quand tout est doré
-  9. Découper le cochon
-  10. Déguster, puis écran de fin : les étoiles de chaque mini-jeu (1 à 3) et l'appréciation du méchoui
+  9. Découper le cochon : mini-jeu **Découpe**, trancher d'un trait de haut en bas le long des 4 pointillés
+  10. Déguster, puis écran de fin : les étoiles des 7 mini-jeux (1 à 3 chacun, 21 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
 ## Structure
@@ -37,7 +41,8 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `scripts/sfx.gd` : effets sonores et vibrations, chargé en autoload `Sfx` (`Sfx.play("pickup")`).
 - `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
-  d'étoiles) ; `dosage.gd`, `basting.gd`, `cooking.gd` en héritent. Une étape les lance avec la clé `minigame`.
+  d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
+  `cooking.gd` et `cutting.gd` en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
 - `scripts/station.gd` : zone d'interaction (le chef, le feu de camp).
 - `scripts/camp.gd` : feu de camp (tourne-broche, feu, cochon) et ses animations.
 - `scripts/pig.gd` : le cochon de lait qui se promène et s'enfuit.

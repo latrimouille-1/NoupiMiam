@@ -82,12 +82,7 @@ static func spoon_points(value: float) -> int:
 
 
 static func stars_for(score: int, best: int) -> int:
-	var ratio := float(score) / best
-	if ratio >= 0.85:
-		return 3
-	if ratio >= 0.55:
-		return 2
-	return 1
+	return stars_for_ratio(float(score) / best)
 
 
 func _judge() -> void:

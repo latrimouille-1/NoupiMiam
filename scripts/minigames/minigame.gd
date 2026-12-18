@@ -137,6 +137,15 @@ func finish(result_stars: int, message: String) -> void:
 	box.add_child(next)
 
 
+## Étoiles selon la part des points obtenus : 85 % et plus → 3, 55 % et plus → 2, sinon 1.
+static func stars_for_ratio(ratio: float) -> int:
+	if ratio >= 0.85:
+		return 3
+	if ratio >= 0.55:
+		return 2
+	return 1
+
+
 ## Rangée d'étoiles (pleines puis vides), réutilisée par l'écran de fin.
 static func star_row(count: int, total: int, scale := 2) -> HBoxContainer:
 	var row := HBoxContainer.new()

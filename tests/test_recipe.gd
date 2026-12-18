@@ -36,7 +36,7 @@ func _initialize() -> void:
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
 	var rating: Array = game.rating()
-	_check(rating[0] == 9 and rating[1] == 9 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
+	_check(rating[0] == 21 and rating[1] == 21 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
 	_check(game.rating_title(7, 9) == "Délicieux !" and game.rating_title(3, 9) == "Correct", "appréciations")
 	for sound in ["pickup", "deliver", "step_done", "finish", "oink", "squeal", "crackle", "sizzle",
 			"step_grass_1", "step_grass_2", "step_grass_3"]:
