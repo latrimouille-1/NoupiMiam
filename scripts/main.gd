@@ -34,6 +34,7 @@ var _battle: Node2D = null      # le combat contre les pigeons, s'il est en cour
 var _in_cutscene := false
 var _dialogue: GbDialogue
 var _shade: CanvasModulate
+var _joystick: Joystick
 
 @onready var entities: Node2D = $Entities
 @onready var dialogue_panel: PanelContainer = $UI/Dialogue
@@ -72,6 +73,11 @@ func _ready() -> void:
 	_add_version_label()
 	_add_end_collection()
 	dialogue_panel.hide()
+	dialogue_panel.offset_left = 96.0  # à droite du joystick
+	_joystick = Joystick.new()
+	$UI.add_child(_joystick)
+	$UI.move_child(_joystick, 0)  # sous les boutons et les dialogues
+	$Entities/Player.joystick = _joystick
 	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
 		$Entities/Player.global_position = Game.player_position
 		cam.reset_smoothing()
@@ -250,6 +256,8 @@ func _start_defense(intro: bool) -> void:
 	Game.skip_intro = false
 	dialogue_panel.hide()
 	var guardians := Battle.guardian_list(Game.plushies)
+	var camp: Node2D = $Entities/Camp
+	var egg = camp.egg.global_position if Game.is_done("couver") and not Game.barbu else null
 	if intro:
 		_in_cutscene = true
 		$Entities/Player.set_frozen(true)
@@ -271,17 +279,48 @@ func _start_defense(intro: bool) -> void:
 		_shade.color = BATTLE_SHADE
 	_battle = Battle.new()
 	add_child(_battle)
-	_battle.setup(_meal_point(), _nest_points(), guardians, Game.arrows, $Entities/Player)
+	_battle.setup(_meal_point(), _nest_points(), guardians, Game.arrows, $Entities/Player,
+			Game.golden_egg, egg, Game.barbu)
 	_battle.dish = $Entities/Table/Dish
+	_battle.camp = camp
 	_battle.build_hud($UI)
 	_battle.won.connect(_on_battle_won)
 	_battle.lost.connect(_on_battle_lost)
+	_battle.egg_hatching.connect(_on_egg_hatching)
+	_refresh_ui()
+
+
+## L'œuf d'or éclot près du feu : la caméra y va, le Barbu sort, puis le combat reprend.
+func _on_egg_hatching() -> void:
+	_in_cutscene = true
+	$Entities/Player.set_frozen(true)
+	_refresh_ui()
+	var camp: Node2D = $Entities/Camp
+	var cam: Camera2D = $Entities/Player/Camera2D
+	var to_egg: Vector2 = camp.egg.global_position - $Entities/Player.global_position
+	await create_tween().tween_property(cam, "offset", to_egg, 0.8).set_trans(Tween.TRANS_SINE).finished
+	var scene := Invasion.new()
+	scene.z_index = 20
+	scene.dialogue = _dialogue
+	scene.shade = _shade
+	add_child(scene)
+	camp.egg_hatching = true
+	scene.play_hatch(camp.egg)
+	await scene.finished
+	Game.hatch_barbu()
+	_battle.spawn_barbu(camp.egg.global_position + Vector2(18, 12))
+	await create_tween().tween_property(cam, "offset", Vector2.ZERO, 0.6).set_trans(Tween.TRANS_SINE).finished
+	_in_cutscene = false
+	$Entities/Player.set_frozen(false)
+	_battle.paused = false
 	_refresh_ui()
 
 
 func _on_battle_won() -> void:
 	_battle.remove_hud()
 	_in_cutscene = true
+	_refresh_ui()
+	await get_tree().create_timer(0.5).timeout  # le temps de voir le « K.O. ! »
 	$Entities/Player.set_frozen(true)
 	var scene := Invasion.new()
 	scene.z_index = 20
@@ -289,7 +328,7 @@ func _on_battle_won() -> void:
 	scene.dialogue = _dialogue
 	scene.shade = _shade
 	add_child(scene)
-	scene.play_victory()
+	scene.play_victory(_battle.knockout_pos, _battle.barbu != null)
 	await scene.finished
 	_battle.queue_free()
 	_battle = null
@@ -304,6 +343,7 @@ func _on_battle_lost() -> void:
 	_in_cutscene = true
 	$Entities/Player.set_frozen(true)
 	dialogue_panel.hide()
+	_refresh_ui()
 	var cam: Camera2D = $Entities/Player/Camera2D
 	var tween := create_tween().set_parallel()
 	tween.tween_property(cam, "zoom", Vector2(1.6, 1.6), 3.0).set_trans(Tween.TRANS_SINE)
@@ -465,7 +505,7 @@ func _refresh_ui() -> void:
 	else:
 		var step := Game.step()
 		objective_label.text = "Étape %d/%d · %s : %s" % [
-			Game.step_index + 1, Game.step_count(), step["title"], step["goal"]]
+			Game.step_number(), Game.step_count(), step["title"], step["goal"]]
 	var bag := Recipe.describe(Game.carried())
 	bag_label.text = "Sac : %s" % (bag if bag != "" else "rien")
 
@@ -481,5 +521,6 @@ func _refresh_ui() -> void:
 	if Game.is_finished() and not end_panel.visible:
 		_fill_end_panel()
 	end_panel.visible = Game.is_finished() and _minigame == null
+	_joystick.visible = _minigame == null and not _in_cutscene and not end_panel.visible
 	sound_button.text = "Son : oui" if Game.sound_on else "Son : non"
 	vibration_button.text = "Vibreur : oui" if Game.vibration_on else "Vibreur : non"

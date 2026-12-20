@@ -137,20 +137,102 @@ func play() -> void:
 
 
 ## Fin du combat gagné : le capitaine jure de revenir, la soucoupe s'en va.
-func play_victory() -> void:
-	var saucer := _sprite(SAUCER, meal_point + Vector2(0, -70))
-	var captain := _pigeon("capitaine", meal_point + Vector2(0, -40))
-	await _say([
-		["CAPITAINE ROUCOULE", "Grrrou… Des peluches ?! Une archère ?! Ce n'était pas dans nos plans !"],
-		["CAPITAINE ROUCOULE", "Retraite, pigeons ! Ce n'est qu'un au revoir, Terriens… Nous reviendrons ! Avec PLUS DE MIETTES !"],
-		["TOI", "C'est ça ! Et ne revenez pas !"],
-	])
-	_tween_to(captain, saucer.position, 0.4)
-	await get_tree().create_timer(0.4).timeout
+func play_victory(captain_pos := Vector2.ZERO, with_barbu := false) -> void:
+	if captain_pos == Vector2.ZERO:
+		captain_pos = meal_point + Vector2(0, -6)
+	# K.O. : le capitaine, aplati, s'envole en vrille jusqu'au ciel.
+	var captain := _pigeon("capitaine", captain_pos + Vector2(0, -6))
+	captain.scale = Vector2(1.7, 0.4)
+	await get_tree().create_timer(0.45).timeout
+	Sfx.play("coo", 0.0)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(captain, "scale", Vector2.ONE, 0.2)
+	tween.tween_property(captain, "rotation", TAU * 4.0, 1.3)
+	tween.tween_property(captain, "position", captain_pos + Vector2(40, -170), 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	await tween.finished
+	var twinkle := _twinkle(captain.position)
 	captain.hide()
+	Sfx.play("sparkle", 0.0, -6.0)
+	await get_tree().create_timer(0.6).timeout
+	twinkle.queue_free()
+	# La soucoupe passe le récupérer.
+	var saucer := _sprite(SAUCER, meal_point + Vector2(-240, -150))
+	Sfx.play("ufo", 0.0)
+	await _tween_to(saucer, meal_point + Vector2(0, -64), 1.4).finished
+	var lines := [
+		["CAPITAINE ROUCOULE", "Grrrou… Vaincu… par un COUP DE BOOBS ?! Ce n'était pas dans nos plans !"],
+		["CAPITAINE ROUCOULE", "C'est la honte de toute la flotte ! Retraite, pigeons ! Nous reviendrons ! Avec PLUS DE MIETTES !"],
+		["TOI", "C'est ça ! Et ne revenez pas !"],
+	]
+	if with_barbu:
+		lines.append(["LE BARBU", "Bien joué ! Et maintenant… un petit câlin de victoire ?"])
+	await _say(lines)
 	Sfx.play("ufo", 0.0)
 	await _tween_to(saucer, meal_point + Vector2(260, -220), 1.4).finished
 	create_tween().tween_property(shade, "color", Color.WHITE, 0.8)
 	await get_tree().create_timer(0.8).timeout
+	finished.emit()
+	queue_free()
+
+
+## Petite étoile qui scintille dans le ciel (le capitaine qui disparaît au loin).
+func _twinkle(pos: Vector2) -> Node2D:
+	var star := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in 8:
+		points.append(Vector2.from_angle(i * PI / 4.0) * (5.0 if i % 2 == 0 else 1.6))
+	star.polygon = points
+	star.color = Color(1.0, 0.95, 0.5)
+	star.position = pos
+	add_child(star)
+	var tween := create_tween()
+	tween.tween_property(star, "scale", Vector2(2, 2), 0.25)
+	tween.tween_property(star, "scale", Vector2.ZERO, 0.3)
+	return star
+
+
+## L'œuf d'or éclot près du feu : il tremble, éclate dans un flash, et le Barbu en sort.
+## egg : le sprite de l'œuf (au feu de camp), caché à la fin. Renvoie quand c'est fini (signal finished).
+func play_hatch(egg: Sprite2D) -> void:
+	var pos := egg.global_position
+	for k in 8:  # il tremble de plus en plus fort
+		egg.rotation = (0.2 + k * 0.05) * (1.0 if k % 2 == 0 else -1.0)
+		Sfx.play("crack", 0.1, -8.0 + k)
+		await get_tree().create_timer(0.14).timeout
+	egg.rotation = 0.0
+	egg.frame = 2  # la coquille s'ouvre
+	Sfx.play("hatch", 0.0)
+	var flash := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in 16:
+		points.append(Vector2.from_angle(i * PI / 8.0) * (40.0 if i % 2 == 0 else 14.0))
+	flash.polygon = points
+	flash.color = Color(1.0, 0.92, 0.5, 0.85)
+	flash.position = pos
+	add_child(flash)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(flash, "rotation", 1.2, 0.8)
+	tween.tween_property(flash, "modulate:a", 0.0, 0.8)
+	var barbu := Sprite2D.new()
+	barbu.texture = preload("res://assets/sprites/barbu.png")
+	barbu.hframes = 4
+	barbu.frame = 2  # bras écartés
+	barbu.position = pos + Vector2(0, -6)
+	barbu.scale = Vector2.ZERO
+	add_child(barbu)
+	tween.tween_property(barbu, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(barbu, "position", pos + Vector2(18, 6), 0.45)
+	await tween.finished
+	flash.queue_free()
+	barbu.frame = 3  # aussitôt à plat…
+	await _say([
+		["???", "Bzzz… bzzt… Démarrage du système…"],
+		["LE BARBU", "Salut ! Je suis le Barbu, né de l'Œuf d'or. Je viens défendre le méchoui avec toi !"],
+		["LE BARBU", "Mais… mes batteries sont à plat. Il me faut des câlins pour les recharger !"],
+		["TOI", "Des câlins ? Facile ! Viens par là, toi !"],
+		["CHEF", "Approche-toi de lui et touche « Câlin » : quatre câlins et il est rechargé à bloc !"],
+	])
+	barbu.queue_free()
+	egg.hide()
 	finished.emit()
 	queue_free()

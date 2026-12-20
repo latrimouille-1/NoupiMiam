@@ -19,6 +19,9 @@ func _run() -> void:
 	_test_lost()
 	_test_guards()
 	_test_shooting_and_win()
+	_test_melee()
+	_test_waves()
+	_test_egg_and_barbu()
 	_test_dialogue()
 	await _test_main_scene()
 	print("Test combat : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
@@ -99,10 +102,92 @@ func _test_shooting_and_win() -> void:
 		if battle.shoot():
 			shots += 1
 		battle.simulate(0.05)
-		if battle.over:
+		if battle.captain_dizzy():
 			break
-	_check(won.size() == 1 and captain["state"] == "flee", "capitaine chassé en %d flèches : gagné" % shots)
-	_check(shots >= Battle.CAPTAIN_HP, "le capitaine encaisse %d flèches" % Battle.CAPTAIN_HP)
+	_check(battle.captain_dizzy() and captain["hp"] == 1 and shots >= Battle.KINDS["capitaine"]["hp"] - 1,
+			"capitaine sonné en %d flèches (1 point de vie)" % shots)
+	for i in 30:  # les flèches ne l'achèvent pas
+		_hero.global_position = captain["pos"] + Vector2(0, 40)
+		battle.shoot()
+		battle.simulate(0.05)
+	_check(captain["hp"] == 1 and not battle.over, "les flèches ne peuvent pas achever le capitaine")
+	var meal_before: float = battle.meal
+	for i in 40:
+		battle.simulate(0.05)
+	_check(battle.meal == meal_before, "sonné, le capitaine ne mange plus")
+	_hero.global_position = captain["pos"] - Vector2(Battle.MELEE_REACH, -4)
+	battle._melee_cooldown = 0.0
+	_check(battle.melee(), "coup de boobs")
+	_check(won.size() == 1 and battle.knocked_out and battle.over, "le capitaine achevé d'un coup de boobs : gagné")
+	_check(battle.pigeons.all(func(p: Dictionary) -> bool: return p["state"] == "flee"), "tous les pigeons s'enfuient")
+	battle.free()
+
+
+## Coup de boobs : les pigeons tout près sont écrasés et éjectés ; un blindé perd 2 points.
+func _test_melee() -> void:
+	var battle := _battle([Vector2(900, 900)], [], 0)
+	battle.nests[0]["timer"] = 999.0
+	_hero.global_position = Vector2(300, 300)
+	var near: Dictionary = battle.spawn_pigeon("corsaire", Vector2(310, 296))
+	var armored: Dictionary = battle.spawn_pigeon("blinde", Vector2(306, 300))
+	var far: Dictionary = battle.spawn_pigeon("corsaire", Vector2(380, 300))
+	_check(battle.melee(), "coup de boobs lancé")
+	_check(near["state"] == "flee" and near["squash"] > 0.0, "pigeon proche écrasé puis éjecté")
+	_check(armored["hp"] == 1 and armored["state"] != "flee", "blindé : 2 points de moins (%d)" % armored["hp"])
+	_check(far["state"] != "flee", "pigeon loin : pas touché")
+	_check(not battle.melee(), "il faut attendre avant le coup suivant")
+	battle.free()
+
+
+## Avec l'Œuf d'or : trois vagues de pigeons différents après les nids, puis le capitaine.
+func _test_waves() -> void:
+	var battle := _battle([Vector2(900, 900)], [], 0)
+	battle.waves_enabled = true
+	battle.nests.clear()
+	var seen := []
+	for i in 4000:
+		battle.simulate(0.05)
+		for p in battle.pigeons:
+			if p["state"] != "flee":
+				if not p["type"] in seen:
+					seen.append(p["type"])
+				if p["type"] != "capitaine":
+					battle.scare(p)  # on les chasse aussitôt
+		if battle.captain_called:
+			break
+	_check(seen.slice(0, 3) == ["rapide", "blinde", "voltigeur"], "trois vagues dans l'ordre : %s" % [seen])
+	_check(battle.captain_called and battle.phase == "captain", "puis le capitaine")
+	battle.free()
+
+
+## L'œuf d'or éclot pendant le combat ; le Barbu se recharge avec des câlins puis chasse les pigeons.
+func _test_egg_and_barbu() -> void:
+	var battle := _battle([Vector2(900, 900)], [], 0)
+	battle.nests[0]["timer"] = 999.0
+	battle.egg_point = Vector2(330, 130)
+	var hatched := []
+	battle.egg_hatching.connect(func() -> void: hatched.append(true))
+	_run_for(battle, Battle.HATCH_TIME + 1.0)
+	_check(hatched.size() == 1 and battle.paused, "l'œuf éclot au bout de %d s (combat en pause)" % Battle.HATCH_TIME)
+	battle.spawn_barbu(Vector2(330, 134))
+	battle.paused = false
+	_hero.global_position = Vector2(600, 400)
+	_check(not battle.hug(), "pas de câlin de loin")
+	_hero.global_position = Vector2(336, 134)
+	for i in 4:
+		battle._hug_cooldown = 0.0
+		_check(battle.hug(), "câlin %d" % (i + 1))
+	_check(battle.barbu["battery"] == 100.0 and battle.barbu["active"], "batteries pleines : il se bat")
+	_check(not battle.hug(), "plus besoin de câlin")
+	var pigeon: Dictionary = battle.spawn_pigeon("corsaire", battle.meal_point + Vector2(0, -40))
+	_run_for(battle, 8.0)
+	_check(pigeon["state"] == "flee", "le Barbu chasse un pigeon")
+	_check(battle.barbu["battery"] < 100.0, "ça use ses batteries (%d %%)" % battle.barbu["battery"])
+	_run_for(battle, 60.0)
+	_check(battle.barbu["battery"] == 0.0 and not battle.barbu["active"], "batteries vides : il s'arrête")
+	_hero.global_position = battle.barbu["pos"]
+	battle._hug_cooldown = 0.0
+	_check(battle.hug() and battle.barbu["battery"] == Battle.HUG_CHARGE, "il faut de nouveaux câlins")
 	battle.free()
 
 
@@ -141,6 +226,18 @@ func _test_main_scene() -> void:
 	_check(main._battle != null and main._battle.arrows == 15 and main._battle.guards.size() == 1, "combat lancé dans le pré")
 	_check(main._battle.nests.size() == 4, "quatre nids dans les arbres")
 	_check(not main.action_box.visible, "pas de bouton d'action pendant le combat")
+	_check(main._joystick.visible, "joystick visible pendant le combat")
+	var player: Node2D = main.get_node("Entities/Player")
+	var start := player.global_position
+	main._joystick.move_to(main._joystick.center() + Vector2(Joystick.RADIUS, 0))
+	for i in 10:
+		await physics_frame
+	main._joystick.release()
+	_check(player.global_position.x > start.x + 5.0, "le joystick fait marcher l'héroïne")
+	main._battle._melee_cooldown = 0.0
+	_check(main._battle.melee() and player.attacking, "coup de boobs : animation")
+	await create_timer(1.2).timeout
+	_check(not player.attacking, "elle se redresse après le coup")
 	main._battle.meal = 0.0
 	for i in 5:
 		await process_frame

@@ -339,7 +339,7 @@ func _test_claw() -> void:
 	# Pile au-dessus : la peluche est gagnée, une nouvelle prend sa place.
 	g.tokens = 3
 	var game := _open(Claw)
-	var target: Dictionary = game.prizes[2]
+	var target: Dictionary = game.prizes.filter(func(p: Dictionary) -> bool: return p["id"] != Claw.EGG)[2]
 	game.claw_x = target["x"] + 1.0
 	game.drop()
 	_check(g.tokens == 2 and game.last_result == "catch", "pince : un jeton par essai")
@@ -379,6 +379,43 @@ func _test_claw() -> void:
 	_check(game.claw_x >= game.claw_min() - 0.01 and game.claw_x <= game.claw_max() + 0.01, "pince : reste dans la vitrine")
 	game.free()
 	g.plushies = {}
+	_test_golden_egg()
+
+
+## L'œuf d'or : un seul dans la vitrine, plus dur à attraper ; attrapé, il se dévoile et va dans le sac.
+func _test_golden_egg() -> void:
+	var g: Node = root.get_node("Game")
+	g.reset()
+	_check(Claw.grab_result(4.0, true) == "slip" and Claw.grab_result(2.0, true) == "catch" and Claw.grab_result(4.0) == "catch",
+			"œuf d'or : bien plus dur à attraper qu'une peluche")
+	g.tokens = 2
+	var game := _open(Claw)
+	var eggs: Array = game.prizes.filter(func(p: Dictionary) -> bool: return p["id"] == Claw.EGG)
+	_check(eggs.size() == 1, "œuf d'or : un seul dans la vitrine")
+	var egg: Dictionary = eggs[0]
+	var positions := []
+	for i in 30:
+		game.simulate(0.1)
+		positions.append(game.prize_x(egg))
+	_check(positions.max() - positions.min() > 6.0, "œuf d'or : il roule")
+	game.claw_x = game.prize_x(egg)
+	game.drop()
+	_check(game.last_result == "catch", "œuf d'or : attrapé pile au-dessus")
+	for i in 200:
+		game.simulate(0.05)
+		if game.state == game.State.REVEAL:
+			break
+	_check(game.state == game.State.REVEAL and g.golden_egg and g.has_item("oeuf_or"), "œuf d'or : pièce cachée dévoilée, dans le sac")
+	_check(game.prizes.all(func(p: Dictionary) -> bool: return p["id"] != Claw.EGG), "œuf d'or : plus dans la vitrine")
+	game._process_reveal(1.0)
+	game.close_reveal()
+	_check(game.state == game.State.AIM and g.tokens == 1, "œuf d'or : on continue avec les jetons restants")
+	game.free()
+	g.tokens = 1
+	game = _open(Claw)
+	_check(game.prizes.all(func(p: Dictionary) -> bool: return p["id"] != Claw.EGG), "œuf d'or : une seule fois par partie")
+	game.free()
+	g.reset()
 
 
 func _check(ok: bool, what: String) -> void:

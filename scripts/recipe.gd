@@ -41,6 +41,7 @@ const ITEMS := {
 	"bois_arc": {"name": "bois d'if", "sprite": "bow_wood"},
 	"corde": {"name": "corde", "sprite": "rope"},
 	"fleches": {"name": "paquet de flèches", "sprite": "arrows"},
+	"oeuf_or": {"name": "œuf d'or", "sprite": "golden_egg"},
 }
 
 ## Flèches dans un paquet ramassé.
@@ -206,6 +207,21 @@ const STEPS := [
 		"chef": "Chef : Bravo, la table est mise ! Le méchoui doit reposer un peu. Tes étoiles t'ont rapporté des jetons : va les jouer à la pince à peluches, juste à côté de moi. Garde bien les peluches gagnées, elles serviront pour la suite !",
 		"act": "Lâche la pince pile au-dessus d'une peluche !",
 		"done": "Chef : Quelles belles peluches !",
+	},
+	{
+		# Étape cachée : seulement si l'œuf d'or a été attrapé à la pince (« requires »).
+		"id": "couver",
+		"requires": "golden_egg",
+		"title": "Couver l'œuf d'or",
+		"goal": "pose l'œuf d'or près du feu de camp pour qu'il éclose.",
+		"station": "camp",
+		"needs": {"oeuf_or": 1},
+		"gestures": 1,
+		"action": "Poser l'œuf",
+		"sound": "sparkle",
+		"chef": "Chef : Un œuf en or ?! Il a besoin de chaleur : pose-le près du feu de camp.",
+		"act": "Pose l'œuf d'or bien au chaud, près des braises.",
+		"done": "L'œuf d'or est au chaud. Il faudra un peu de temps pour qu'il éclose…",
 	},
 	{
 		"id": "defense",

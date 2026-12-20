@@ -33,7 +33,8 @@ func _run() -> void:
 		pig.global_position = c[0]
 		player.global_position = c[0] + c[1]
 		for t in 240:
-			player._touch_target = pig.global_position
+			var to_pig: Vector2 = pig.global_position - player.global_position
+			player.joystick.move_to(player.joystick.center() + to_pig.normalized() * Joystick.RADIUS)  # on pousse le joystick vers le cochon
 			await physics_frame
 		if not world.grow(2).has_point(pig.global_position):
 			escaped += 1

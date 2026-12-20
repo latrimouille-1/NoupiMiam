@@ -27,6 +27,8 @@ var tokens := 0                    # jetons pour la pince à peluches (gagnés a
 var plushies := {}                 # peluches gagnées à la pince : id -> nombre (remis à zéro à chaque partie)
 var pops: Array = []               # pièces de l'arc jaillies, pas encore ramassées : {"id", "item", "cell": [x, y]}
 var arrows := 0                    # flèches dans le carquois (l'arc fabriqué)
+var golden_egg := false            # l'œuf d'or a été attrapé à la pince (débloque l'étape « couver » et les vagues)
+var barbu := false                 # l'œuf a éclos pendant le combat : le Barbu est là
 var skip_intro := false            # « Réessayer le combat » : pas de nouvelle cinématique (non sauvegardé)
 
 
@@ -58,6 +60,8 @@ func save_game(track_player := true) -> void:
 		"plushies": plushies,
 		"pops": pops,
 		"arrows": arrows,
+		"golden_egg": golden_egg,
+		"barbu": barbu,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
@@ -97,6 +101,8 @@ func load_game() -> bool:
 		if pop is Dictionary and Recipe.ITEMS.has(pop.get("item", "")):
 			pops.append({"id": str(pop["id"]), "item": pop["item"], "cell": [int(pop["cell"][0]), int(pop["cell"][1])]})
 	arrows = int(data.get("arrows", 0))
+	golden_egg = bool(data.get("golden_egg", false))
+	barbu = bool(data.get("barbu", false))
 	var saved_plushies: Dictionary = data.get("plushies", {})
 	for id in saved_plushies:
 		if Plushies.PLUSHIES.has(id):
@@ -130,6 +136,8 @@ func reset() -> void:
 	plushies = {}
 	pops = []
 	arrows = 0
+	golden_egg = false
+	barbu = false
 	player_position = null  # « Rejouer » : retour à la position de départ
 	save_game(false)
 	inventory_changed.emit()
@@ -150,8 +158,30 @@ func step() -> Dictionary:
 	return Recipe.STEPS[step_index] if step_index < Recipe.STEPS.size() else {}
 
 
+## Nombre d'étapes affiché : sans les étapes cachées qui ne sont pas débloquées.
 func step_count() -> int:
-	return Recipe.STEPS.size()
+	var count := 0
+	for s in Recipe.STEPS:
+		if _unlocked(s):
+			count += 1
+	return count
+
+
+## Numéro de l'étape en cours, pour l'affichage (1 pour la première).
+func step_number() -> int:
+	var number := 1
+	for i in step_index:
+		if _unlocked(Recipe.STEPS[i]):
+			number += 1
+	return number
+
+
+## Étape cachée (« requires ») : seulement si la condition est remplie.
+func _unlocked(s: Dictionary) -> bool:
+	match s.get("requires", ""):
+		"golden_egg":
+			return golden_egg
+	return true
 
 
 func is_finished() -> bool:
@@ -329,6 +359,8 @@ func _check_complete() -> void:
 	if is_finished() or not needs_met() or gestures < gestures_needed():
 		return
 	step_index += 1
+	while not is_finished() and not _unlocked(step()):  # étape cachée pas débloquée : on la saute
+		step_index += 1
 	delivered = {}
 	gestures = 0
 	picked.clear()
@@ -349,6 +381,19 @@ func use_token() -> bool:
 	tokens -= 1
 	save_game()
 	return true
+
+
+## L'œuf d'or attrapé à la pince : il va dans le sac, l'étape « couver » est débloquée.
+func catch_golden_egg() -> void:
+	golden_egg = true
+	inventory.append("oeuf_or")
+	save_game()
+	inventory_changed.emit()
+
+
+func hatch_barbu() -> void:
+	barbu = true
+	save_game()
 
 
 func add_plushie(id: String) -> void:

@@ -24,6 +24,9 @@ var _pig_y := 0.0          # hauteur du cochon sur la broche
 @onready var crackle: AudioStreamPlayer2D = $Crackle
 @onready var sizzle: AudioStreamPlayer2D = $Sizzle
 
+var egg: Sprite2D          # l'œuf d'or qui couve près des braises (images : œuf, fêlé, coquille ouverte)
+var egg_progress := 0.0    # de 0 à 1 : l'œuf tremble de plus en plus avant d'éclore (réglé par le combat)
+var egg_hatching := false  # la cinématique d'éclosion anime l'œuf elle-même
 var smoke: CPUParticles2D
 var drips: CPUParticles2D
 var burst: CPUParticles2D
@@ -31,6 +34,11 @@ var burst: CPUParticles2D
 
 func _ready() -> void:
 	_pig_y = pig.position.y
+	egg = Sprite2D.new()
+	egg.texture = preload("res://assets/sprites/golden_egg_anim.png")
+	egg.hframes = 3
+	egg.position = Vector2(19, -4)
+	add_child(egg)
 	smoke = _particles(Vector2(0, -26), 14, 2.4, Color(0.55, 0.55, 0.58, 0.55))
 	smoke.direction = Vector2.UP
 	smoke.spread = 12.0
@@ -89,12 +97,17 @@ func _fade(color: Color) -> Gradient:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if egg.visible and not egg_hatching:  # il tremble, de plus en plus fort, puis se fêle
+		var shake := 0.15 + egg_progress * 1.2
+		egg.rotation = sin(_time * (3.0 + egg_progress * 14.0)) * 0.12 * shake
+		egg.frame = 1 if egg_progress >= 0.6 else 0
 	fire.frame = int(_time * 6.0) % 2
 	# La broche : scale.y = cos(angle) donne l'illusion que le cochon tourne autour de la tige.
 	pig.scale.y = cos(_turn) if absf(cos(_turn)) > 0.15 else signf(cos(_turn)) * 0.15
 
 
 func refresh() -> void:
+	egg.visible = Game.is_done("couver") and not Game.barbu
 	spit.visible = Game.is_done("broche")
 	fire.visible = Game.is_done("feu")
 	pig.visible = Game.is_done(PIG_FROM) and not Game.is_done(PIG_UNTIL)

@@ -1,18 +1,26 @@
 extends CharacterBody2D
-## Déplacement au clavier (PC) ou en gardant le doigt appuyé sur l'écran (mobile).
+## Déplacement avec le joystick à l'écran (mobile) ou les flèches du clavier (PC).
 
 @export var speed := 70.0
 @export var step_interval := 0.3  ## secondes entre deux bruits de pas
 
-var _touch_target = null  # Vector2 en coordonnées monde, ou null
-var _touch_on_ui := false  # le doigt est posé sur un bouton : on ne bouge pas
+signal slammed  ## le coup de boobs touche (au moment où elle s'abat)
+
+const HERO_TEXTURE := preload("res://assets/sprites/hero.png")
+const LIFT_TEXTURE := preload("res://assets/sprites/hero_lift.png")
+
+var joystick: Joystick     # le joystick à l'écran (posé par le pré)
+var attacking := false
 var _step_time := 0.0
+var _slam_tween: Tween
+var _sprite_home := Vector2.ZERO
 
 @onready var sprite: Sprite2D = $Sprite2D
 var bow: Sprite2D  # l'arc à la main, une fois fabriqué
 
 
 func _ready() -> void:
+	_sprite_home = sprite.position
 	bow = Sprite2D.new()
 	bow.texture = preload("res://assets/sprites/bow.png")
 	bow.scale = Vector2(0.55, 0.55)
@@ -23,43 +31,68 @@ func _ready() -> void:
 
 
 func _update_bow() -> void:
-	bow.visible = Game.is_done("arc")
+	bow.visible = Game.is_done("arc") and not attacking
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		_touch_on_ui = event.pressed and _is_on_ui(event.position)
-		_touch_target = _to_world(event) if event.pressed and not _touch_on_ui else null
-	elif event is InputEventScreenDrag and not _touch_on_ui:
-		_touch_target = _to_world(event)
-
-
-## Gèle le joueur (pendant un mini-jeu) : il ne bouge plus et oublie le doigt posé.
+## Gèle le joueur (pendant un mini-jeu ou une cinématique) : il ne bouge plus.
 func set_frozen(frozen: bool) -> void:
 	set_physics_process(not frozen)
-	set_process_unhandled_input(not frozen)
-	_touch_target = null
-	_touch_on_ui = false
+	velocity = Vector2.ZERO
 
 
-## Les boutons de l'interface (groupe « touch_ui ») ne doivent pas faire marcher le joueur.
-func _is_on_ui(screen_pos: Vector2) -> bool:
-	for control: Control in get_tree().get_nodes_in_group("touch_ui"):
-		if control.is_visible_in_tree() and control.get_global_rect().has_point(screen_pos):
-			return true
-	return false
+## Coup de boobs : elle soulève sa poitrine à deux mains, se cambre en tremblotant, saute,
+## puis s'abat poitrine la première vers la cible. Renvoie le Tween (fini au bout de LIFT + SLAM secondes).
+const LIFT := 0.32
+const SLAM := 0.12
+const RECOVER := 0.22
+func slam(toward_right: bool) -> Tween:
+	attacking = true
+	z_index = 30  # au-dessus des pigeons (dessinés par le combat)
+	var side := 1.0 if toward_right else -1.0
+	sprite.flip_h = not toward_right
+	bow.visible = false
+	sprite.texture = LIFT_TEXTURE
+	if _slam_tween:
+		_slam_tween.kill()
+	var tween := create_tween()
+	_slam_tween = tween
+	# Elle soulève et se cambre (vers l'arrière), étirée vers le haut, avec un petit saut et un tremblement.
+	tween.tween_method(func(t: float) -> void:
+		var jiggle := sin(t * 40.0) * 0.08 * (1.0 - t)
+		sprite.scale = Vector2(0.85 - jiggle, 1.35 + jiggle)
+		sprite.rotation = -side * 0.25 * t
+		sprite.position = _sprite_home + Vector2(-side * 2.0 * t, -7.0 * sin(t * PI * 0.5)), 0.0, 1.0, LIFT)
+	# SMASH : elle s'abat en avant, écrasée.
+	tween.tween_property(sprite, "rotation", side * 0.75, SLAM).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(sprite, "position", _sprite_home + Vector2(side * 9.0, 3.0), SLAM).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(sprite, "scale", Vector2(1.45, 0.75), SLAM)
+	tween.tween_callback(func() -> void: slammed.emit())
+	tween.tween_interval(0.12)
+	# Elle se redresse en rebondissant.
+	tween.tween_property(sprite, "rotation", 0.0, RECOVER).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(sprite, "position", _sprite_home, RECOVER).set_trans(Tween.TRANS_BACK)
+	tween.parallel().tween_property(sprite, "scale", Vector2.ONE, RECOVER).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void:
+		sprite.texture = HERO_TEXTURE
+		z_index = 0
+		attacking = false
+		_update_bow())
+	return tween
 
 
-func _to_world(event: InputEvent) -> Vector2:
-	return to_global(make_input_local(event).position)
+## Câlin : elle se serre contre lui un instant (petit écrasement).
+func hug_pose() -> void:
+	var tween := create_tween()
+	tween.tween_property(sprite, "scale", Vector2(1.15, 0.9), 0.1)
+	tween.tween_property(sprite, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func _physics_process(delta: float) -> void:
 	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	if dir == Vector2.ZERO and _touch_target != null:
-		var to_target: Vector2 = _touch_target - global_position
-		if to_target.length() > 3.0:
-			dir = to_target.normalized()
+	if dir == Vector2.ZERO and joystick != null and joystick.is_visible_in_tree():
+		dir = joystick.vector
+	if attacking:
+		dir = Vector2.ZERO  # pendant le coup, elle ne bouge pas
 	velocity = dir * speed
 	if dir.x != 0.0:
 		sprite.flip_h = dir.x < 0.0

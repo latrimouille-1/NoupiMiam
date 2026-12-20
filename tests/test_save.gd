@@ -83,6 +83,14 @@ func _run() -> void:
 	_check(game.load_game() and game.pops.size() == 1 and game.pops[0]["item"] == "corde" and game.pops[0]["cell"] == [44, 15]
 			and game.arrows == 12, "pièces de l'arc et flèches retrouvées : %s" % [game.pops])
 	game.reset()
+	# L'œuf d'or attrapé et le Barbu déjà né (pour « Réessayer le combat »).
+	game.catch_golden_egg()
+	game.hatch_barbu()
+	game.golden_egg = false
+	game.barbu = false
+	_check(game.load_game() and game.golden_egg and game.barbu and game.has_item("oeuf_or"), "œuf d'or et Barbu retrouvés")
+	game.reset()
+	_check(not game.golden_egg and not game.barbu, "« Rejouer » : plus d'œuf d'or ni de Barbu")
 
 	DirAccess.remove_absolute(TEST_SAVE)
 	print("Test sauvegarde : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

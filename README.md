@@ -2,10 +2,11 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.11)
+## Version actuelle (v0.12)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
-- Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
+- Déplacement : joystick à l'écran, en bas à gauche, à moitié transparent (au PC : les flèches du clavier).
+  On ne marche plus en touchant le pré. Les boutons du combat marchent avec un autre doigt pendant qu'on tient le joystick.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
 - Sauvegarde automatique à chaque changement et quand Android met le jeu en pause : on reprend à la même étape,
   au même endroit, sans que les objets déjà ramassés réapparaissent. « Rejouer » (écran de fin) recommence à zéro.
@@ -20,7 +21,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   Le cochon et la farce partent au feu quand on fourre le cochon, la marinade quand on l'a badigeonné.
 - Animations du feu de camp : le cochon arrive sur la broche, tourne d'un quart de tour à chaque « Tourner »
   et dore, la graisse goutte, la fumée monte, le feu s'embrase ; éclats de marinade, de viande et gerbe dorée.
-- La recette en 14 étapes :
+- La recette en 14 étapes (15 avec l'œuf d'or) :
   1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp),
      puis le mini-jeu **Trépieds** : taper quand le curseur passe dans la zone verte pour enfoncer chaque branche
      (le curseur accélère à chaque branche)
@@ -50,6 +51,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       à côté du chef : la pince va et vient, on la lâche pile au-dessus d'une peluche pour l'attraper (un peu à
       côté, elle glisse en remontant). Trois peluches, d'après de vraies peluches : le Panda, le Vieux nounours
       et l'Ourson en pyjama. « Plus tard » ferme la pince sans finir l'étape. Pas d'étoiles pour ce mini-jeu.
+      Pièce cachée : un **Œuf d'or**, un seul dans la vitrine, plus petit, qui roule d'un côté à l'autre et qu'il
+      faut attraper presque au pixel près. Attrapé, il se dévoile (« PIÈCE CACHÉE ! ») et va dans le sac.
+      Étape cachée **Couver l'œuf d'or** (seulement si on l'a attrapé) : le poser près du feu de camp.
       Les peluches gagnées repartent à zéro à chaque partie.
       Avant la pince, l'étape **Fabriquer un arc** (au feu de camp) : bois d'if, corde et 5 paquets de flèches
       donnent un arc et 15 flèches ; l'héroïne porte ensuite l'arc.
@@ -61,8 +65,17 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       certains se posent et finissent à pied, la tête qui va et vient comme de vrais pigeons, puis picorent
       le méchoui (jauge « Méchoui »). Des nids dans les arbres en font naître d'autres ; une flèche indique les nids hors écran.
       « Tirer » vise le pigeon ou le nid le plus proche à portée ; les flèches tombent au sol et se ramassent.
-      Les peluches font fuir les pigeons qui approchent. Une fois tous les nids détruits, le Capitaine arrive
-      en personne (7 flèches pour le faire fuir). Si le méchoui est entièrement mangé, scène de défaite façon
+      Les peluches font fuir les pigeons qui approchent.
+      « Coup de boobs » : l'héroïne soulève sa poitrine à deux mains, se cambre, puis l'abat sur les pigeons
+      tout proches (« BOING ! », onde de choc, pigeons écrasés puis éjectés en vrille).
+      Une fois tous les nids détruits, le Capitaine arrive en personne : les flèches le sonnent (il lui reste
+      1 point, il arrête de manger quelques secondes), et seul un coup de boobs l'achève (« K.O. ! ») :
+      il s'envole en vrille et la flotte bat en retraite.
+      Avec l'œuf d'or : l'œuf éclot pendant le combat (au bout de 35 s) et le **Barbu** en sort, batteries à plat.
+      Il se recharge avec des câlins (s'approcher de lui, bouton « Câlin », 4 câlins), puis chasse les pigeons
+      près du méchoui jusqu'à ce que ses batteries soient vides : il faut alors le recâliner. Et entre les nids et
+      le capitaine, trois vagues : les Rase-Mottes (très rapides), les Blindés (3 flèches, les peluches n'en ont
+      pas peur) et les Voltigeurs (ils zigzaguent et esquivent une flèche sur trois). Si le méchoui est entièrement mangé, scène de défaite façon
       Vice City (« MÉCHOUI DÉVORÉ ») avec « Réessayer le combat » ou « Rejouer depuis le début ».
       Les peluches gardiennes s'assoient ensuite à table.
   14. Déguster à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
@@ -78,8 +91,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
   `cooking.gd`, `cutting.gd`, `table_setting.gd` et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
 - `scripts/battle.gd` : le combat contre les pigeons ; les réglages de difficulté (vitesse, appétit, nids,
-  flèches, peluches) sont en constantes en haut du fichier.
-- `scripts/invasion.gd` : les cinématiques de l'invasion et de la victoire (textes modifiables dans le fichier).
+  flèches, peluches, vagues, éclosion, batteries du Barbu) sont en constantes en haut du fichier.
+- `scripts/invasion.gd` : les cinématiques de l'invasion, de l'éclosion de l'œuf d'or et de la victoire (textes modifiables dans le fichier).
+- `scripts/joystick.gd` : le joystick à l'écran ; `scripts/touch_button.gd` : bouton qui marche avec plusieurs doigts.
 - `scripts/gb_dialogue.gd` : la boîte de dialogue façon Game Boy.
 - `scripts/game_over.gd` : l'écran de défaite façon Vice City.
 - `scripts/plushies.gd` : les peluches à gagner et le nombre de jetons donnés selon les étoiles.

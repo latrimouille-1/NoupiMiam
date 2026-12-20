@@ -7,6 +7,8 @@ extends MiniGame
 ## - trop loin : la pince se referme sur du vide.
 ## Pas d'étoiles : les peluches gagnées vont dans la collection (Game.plushies), pour la suite du jeu.
 ## « Plus tard » ferme le mini-jeu sans finir l'étape (done renvoie -1).
+## L'œuf d'or : une pièce cachée, une seule dans la vitrine, plus petite, qui roule d'un côté à l'autre
+## et qu'il faut attraper presque au pixel près. Attrapé, il se dévoile (« Pièce cachée ! ») et va dans le sac.
 
 const Plushies := preload("res://scripts/plushies.gd")
 const MACHINE_SIZE := Vector2(240, 156)
@@ -22,8 +24,14 @@ const CARRY_SPEED := 90.0
 const RELEASE_TIME := 0.45
 const CHUTE_WIDTH := 40.0        ## la sortie, à gauche de la vitrine
 const SLOTS := 6                 ## nombre de peluches dans la vitrine
+const EGG := "oeuf_or"
+const EGG_CHANCE := 1.0          ## probabilité que l'œuf d'or soit dans la vitrine (1.0 : à chaque partie)
+const EGG_CATCH := 2.5           ## l'œuf d'or : bien plus dur à attraper...
+const EGG_SLIP := 7.0
+const EGG_ROLL := 7.0            ## ... et il roule de ± 7 pixels
+const EGG_ROLL_SPEED := 1.6
 
-enum State { AIM, DOWN, CLOSE, UP, CARRY, RELEASE, OVER }
+enum State { AIM, DOWN, CLOSE, UP, CARRY, RELEASE, REVEAL, OVER }
 
 var state := State.AIM
 var claw_x := 30.0       # position de la pince, depuis le bord gauche de la vitrine
@@ -43,6 +51,11 @@ var _feedback := ""
 var _feedback_color := Color.WHITE
 var _drop_button: Button
 var _later_button: Button
+var _egg_texture: Texture2D
+var _egg_won := false
+var _time := 0.0
+var _reveal_time := 0.0
+var _reveal_button: Button
 
 
 func _ready() -> void:
@@ -50,8 +63,11 @@ func _ready() -> void:
 	setup("Pince à peluches", "Lâche la pince pile au-dessus d'une peluche !")
 	for id in Plushies.ORDER:
 		_textures[id] = Plushies.texture(id)
+	_egg_texture = load("res://assets/sprites/golden_egg.png")
+	var egg_slot := randi_range(1, SLOTS - 2) if not Game.golden_egg and randf() < EGG_CHANCE else -1
 	for i in SLOTS:
-		prizes.append({"id": Plushies.ORDER.pick_random(), "x": slot_x(i) + randf_range(-3.0, 3.0), "fall": 0.0})
+		var id: String = EGG if i == egg_slot else Plushies.ORDER.pick_random()
+		prizes.append({"id": id, "x": slot_x(i) + randf_range(-3.0, 3.0), "fall": 0.0})
 	_drop_button = add_button("Lâcher", 1, drop)
 	_later_button = add_button("Plus tard", 1, _on_later)
 	_later_button.offset_top -= 34
@@ -84,19 +100,26 @@ func _new_try() -> void:
 	_slipped = false
 
 
-static func grab_result(distance: float) -> String:
-	if distance <= CATCH_DISTANCE:
+static func grab_result(distance: float, egg := false) -> String:
+	if distance <= (EGG_CATCH if egg else CATCH_DISTANCE):
 		return "catch"
-	if distance <= SLIP_DISTANCE:
+	if distance <= (EGG_SLIP if egg else SLIP_DISTANCE):
 		return "slip"
 	return "miss"
+
+
+## Position d'une peluche dans la vitrine (l'œuf d'or roule d'un côté à l'autre).
+func prize_x(prize: Dictionary) -> float:
+	if prize["id"] == EGG and prize["fall"] <= 0.0:
+		return prize["x"] + sin(_time * EGG_ROLL_SPEED) * EGG_ROLL
+	return prize["x"]
 
 
 ## La peluche la plus proche de la pince (ou null si la vitrine est vide).
 func nearest_prize():
 	var best = null
 	for prize in prizes:
-		if best == null or absf(prize["x"] - claw_x) < absf(best["x"] - claw_x):
+		if best == null or absf(prize_x(prize) - claw_x) < absf(prize_x(best) - claw_x):
 			best = prize
 	return best
 
@@ -108,14 +131,17 @@ func drop() -> void:
 	state = State.DOWN
 	_timer = 0.0
 	_target = nearest_prize()
-	last_result = grab_result(absf(_target["x"] - claw_x)) if _target != null else "miss"
+	last_result = grab_result(absf(prize_x(_target) - claw_x), _target["id"] == EGG) if _target != null else "miss"
 	_feedback = ""
 	Sfx.play("creak")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
-		drop()
+		if state == State.REVEAL:
+			close_reveal()
+		else:
+			drop()
 		get_viewport().set_input_as_handled()
 
 
@@ -127,13 +153,18 @@ func _on_later() -> void:
 func _process(delta: float) -> void:
 	if finished:
 		return
+	if state == State.REVEAL:
+		_process_reveal(delta)
 	simulate(delta)
 	_drop_button.disabled = state != State.AIM
 	_later_button.disabled = state != State.AIM
+	_drop_button.visible = state != State.REVEAL
+	_later_button.visible = state != State.REVEAL
 	queue_redraw()
 
 
 func simulate(delta: float) -> void:
+	_time += delta
 	for prize in prizes:  # une peluche lâchée retombe dans la vitrine
 		prize["fall"] = maxf(0.0, prize["fall"] - 220.0 * delta)
 	_timer += delta
@@ -159,6 +190,7 @@ func simulate(delta: float) -> void:
 					Sfx.play("oops")
 				else:
 					held = _target
+					held["x"] = prize_x(held)  # l'œuf d'or s'arrête de rouler
 					prizes.erase(held)
 					Sfx.play("pickup")
 				state = State.UP
@@ -186,7 +218,13 @@ func simulate(delta: float) -> void:
 				_timer = 0.0
 				closed = false
 		State.RELEASE:
-			if _timer >= RELEASE_TIME:
+			if _timer >= RELEASE_TIME and held["id"] == EGG:
+				held = null
+				_egg_won = true
+				Game.catch_golden_egg()
+				prizes.append({"id": Plushies.ORDER.pick_random(), "x": _free_slot(), "fall": _drop_height()})
+				_open_reveal()
+			elif _timer >= RELEASE_TIME:
 				var id: String = held["id"]
 				held = null
 				won.append(id)
@@ -196,6 +234,26 @@ func simulate(delta: float) -> void:
 				# Une nouvelle peluche prend la place libre.
 				prizes.append({"id": Plushies.ORDER.pick_random(), "x": _free_slot(), "fall": _drop_height()})
 				_end_try()
+
+
+## La pièce cachée se dévoile : rayons dorés, l'œuf qui flotte, et sa description.
+func _open_reveal() -> void:
+	state = State.REVEAL
+	_reveal_time = 0.0
+	_title.hide()
+	_hint.hide()
+	Sfx.play("sparkle", 0.0)
+	_reveal_button = add_button("Super !", 0, close_reveal)
+
+
+func close_reveal() -> void:
+	if state != State.REVEAL or _reveal_time < 0.6:
+		return
+	_reveal_button.queue_free()
+	_reveal_button = null
+	_title.show()
+	_hint.show()
+	_end_try()
 
 
 func _drop_height() -> float:
@@ -221,12 +279,15 @@ func _end_try() -> void:
 		return
 	state = State.OVER
 	var message := "Plus de jetons ! "
-	if won.is_empty():
+	if _egg_won:
+		var names := won.map(func(id: String) -> String: return Plushies.plush_name(id))
+		message += "Tu as gagné l'Œuf d'or%s ! Pose-le près du feu de camp." % ((", " + ", ".join(names)) if not won.is_empty() else "")
+	elif won.is_empty():
 		message += "Pas de peluche cette fois… Tu retenteras ta chance au prochain méchoui. À table !"
 	else:
 		var names := won.map(func(id: String) -> String: return Plushies.plush_name(id))
 		message += "Tu as gagné : %s. À table !" % ", ".join(names)
-	finish(3 if not won.is_empty() else 1, message, false)
+	finish(3 if not won.is_empty() or _egg_won else 1, message, false)
 
 
 func _say(text: String, color: Color) -> void:
@@ -235,6 +296,14 @@ func _say(text: String, color: Color) -> void:
 
 
 func _draw_plush(id: String, bottom_center: Vector2) -> void:
+	if id == EGG:
+		var egg_size := Vector2(16, 16) * ZOOM
+		draw_texture_rect(_egg_texture, Rect2(bottom_center - Vector2(egg_size.x / 2.0, egg_size.y - 4.0 * ZOOM), egg_size), false)
+		var glint := bottom_center + Vector2(-3, -15) * ZOOM / 1.5
+		if int(_time * 2.0) % 3 == 0:  # petit éclat qui scintille
+			draw_line(glint + Vector2(-3, 0), glint + Vector2(3, 0), Color(1, 1, 0.85), 1.0)
+			draw_line(glint + Vector2(0, -3), glint + Vector2(0, 3), Color(1, 1, 0.85), 1.0)
+		return
 	var tex: Texture2D = _textures[id]
 	var plush_size := Vector2(tex.get_size()) * ZOOM
 	draw_texture_rect(tex, Rect2(bottom_center - Vector2(plush_size.x / 2.0, plush_size.y), plush_size), false)
@@ -262,7 +331,7 @@ func _draw_game() -> void:
 
 	# Les peluches dans la vitrine.
 	for prize in prizes:
-		_draw_plush(prize["id"], Vector2(origin.x + prize["x"], floor_y - prize["fall"]))
+		_draw_plush(prize["id"], Vector2(origin.x + prize_x(prize), floor_y - prize["fall"]))
 
 	# Le rail, le câble et la pince.
 	draw_line(Vector2(origin.x + 4, rail_y), Vector2(machine.end.x - 4, rail_y), Color(0.7, 0.7, 0.75), 2.0)
@@ -295,7 +364,52 @@ func _draw_game() -> void:
 		draw_string(font, Vector2(cx - 10, icon.end.y + 9), "x%d" % count, HORIZONTAL_ALIGNMENT_CENTER, 20, 8,
 				Color.WHITE if count > 0 else Color(0.5, 0.5, 0.55))
 
+	if Game.golden_egg:  # la pièce cachée, sous la collection
+		draw_texture_rect(_egg_texture, Rect2(Vector2(panel_x + panel_w / 2.0 - 10, origin.y + 70), Vector2(20, 20)), false)
+		draw_string(font, Vector2(panel_x, origin.y + 98), "Œuf d'or !", HORIZONTAL_ALIGNMENT_CENTER, panel_w, 8, Color(1.0, 0.85, 0.3))
+
 	if _feedback != "":
 		var pos := Vector2(origin.x, origin.y + 30)
 		draw_string_outline(font, pos, _feedback, HORIZONTAL_ALIGNMENT_CENTER, MACHINE_SIZE.x, 12, 4, Color.BLACK)
 		draw_string(font, pos, _feedback, HORIZONTAL_ALIGNMENT_CENTER, MACHINE_SIZE.x, 12, _feedback_color)
+
+	if state == State.REVEAL:
+		_draw_reveal(font)
+
+
+func _process_reveal(delta: float) -> void:
+	_reveal_time += delta
+
+
+func _draw_reveal(font: Font) -> void:
+	var k := minf(1.0, _reveal_time / 0.5)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.1, 0.88 * k))
+	var c := Vector2(size.x / 2.0, 84.0)
+	for i in 12:  # rayons dorés qui tournent
+		var a := _reveal_time * 0.6 + i * TAU / 12.0
+		draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.12) * 120.0 * k, c + Vector2.from_angle(a + 0.12) * 120.0 * k]),
+				Color(1.0, 0.8, 0.25, 0.18))
+	var egg_size := Vector2(48, 48) * k
+	var bob := sin(_reveal_time * 3.0) * 3.0
+	draw_texture_rect(_egg_texture, Rect2(c - egg_size / 2.0 + Vector2(0, bob), egg_size), false)
+	for i in 5:  # étincelles autour
+		var a := _reveal_time * 1.7 + i * TAU / 5.0
+		var p := c + Vector2(cos(a) * 34.0, sin(a) * 22.0)
+		draw_line(p + Vector2(-2, 0), p + Vector2(2, 0), Color(1, 1, 0.8), 1.0)
+		draw_line(p + Vector2(0, -2), p + Vector2(0, 2), Color(1, 1, 0.8), 1.0)
+	if _reveal_time < 0.4:
+		return
+	var title := "PIÈCE CACHÉE !"
+	draw_string_outline(font, Vector2(0, 30), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 5, Color(0.35, 0.18, 0.02))
+	draw_string(font, Vector2(0, 30), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(1.0, 0.85, 0.3))
+	var lines := [
+		"L'Œuf d'or des Anciens",
+		"Il est tout chaud… et quelque chose bouge à l'intérieur !",
+		"Pose-le près du feu de camp : il lui faut du temps pour éclore.",
+	]
+	for i in lines.size():
+		var y := 130.0 + i * 14.0
+		var size_px := 12 if i == 0 else 9
+		draw_string_outline(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, size_px, 3, Color.BLACK)
+		draw_string(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, size_px,
+				Color(1.0, 0.9, 0.5) if i == 0 else Color.WHITE)
