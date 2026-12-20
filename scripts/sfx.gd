@@ -26,6 +26,10 @@ const HAPTICS := {
 	"squeal": [120, 0.9],
 	"clink": [12, 0.3],
 	"oops": [50, 0.45],
+	"twang": [15, 0.3],
+	"hit": [35, 0.6],
+	"crack": [70, 0.9],
+	"doom": [600, 1.0],
 }
 
 var _players: Array[AudioStreamPlayer] = []

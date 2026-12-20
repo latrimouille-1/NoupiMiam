@@ -17,7 +17,8 @@ func _initialize() -> void:
 		if step["id"] == "peluches":
 			_check(game.tokens == 6, "jetons reçus en arrivant à la pince : %d" % game.tokens)
 			var claw_index: int = Recipe.STEPS.find(step)
-			_check(Recipe.STEPS[claw_index + 1]["id"] == "deguster", "la pince juste avant de manger")
+			_check(Recipe.STEPS[claw_index + 1]["id"] == "defense" and Recipe.STEPS[claw_index + 2]["id"] == "deguster",
+					"la pince, puis la défense du repas, puis on mange")
 		elif not game.is_done("table"):
 			_check(game.tokens == 0, "%s : pas encore de jetons" % step["id"])
 		var other := "chef" if step["station"] == "camp" else "camp"
@@ -35,6 +36,10 @@ func _initialize() -> void:
 			_check(ResourceLoader.exists("res://scripts/minigames/%s.gd" % step["minigame"]), "mini-jeu trouvé : %s" % step["minigame"])
 			_check(game.can_act(step["station"]), "%s : mini-jeu possible" % step["id"])
 			game.finish_minigame(3)
+		if step.get("battle", false):
+			_check(not game.can_act(step["station"]), "%s : pas de bouton d'action pendant le combat" % step["id"])
+			_check(game.arrows == 15, "carquois plein pour le combat : %d flèches" % game.arrows)
+			game.win_battle()
 		for i in step.get("gestures", 0):
 			_check(game.can_act(step["station"]), "%s : geste %d possible" % [step["id"], i + 1])
 			game.act()
@@ -71,7 +76,34 @@ func _initialize() -> void:
 			_check(Recipe.ITEMS.has(item), "objet utilisé connu : %s" % item)
 	game.reset()
 	_check(game.step_index == 0 and not game.is_done("broche"), "remise à zéro")
-	_check(game.tokens == 0, "remise à zéro : plus de jetons")
+	_check(game.tokens == 0 and game.arrows == 0 and game.plushies.is_empty() and game.pops.is_empty(),
+			"remise à zéro : plus de jetons, de flèches, de peluches ni de pièces de l'arc")
+	# Pièces de l'arc : elles jaillissent des objets prévus (« pops »), et se ramassent.
+	game.add_item("branche", 2)
+	_check(game.pops.size() == 1 and game.pops[0]["item"] == "bois_arc" and game.pops[0]["cell"] == [3, 9],
+			"le bois d'if jaillit de la 3e branche : %s" % [game.pops])
+	game.add_item("branche", 0)
+	_check(game.pops.size() == 1, "rien ne jaillit des autres branches")
+	game.pick_pop(game.pops[0]["id"])
+	_check(game.pops.is_empty() and game.has_item("bois_arc"), "bois d'if ramassé")
+	var popping := 0
+	var bundles := 0
+	for s in Recipe.STEPS:
+		for i in s.get("pops", {}):
+			popping += 1
+			_check(i < s["spawns"].size(), "%s : la pièce jaillit d'un objet qui existe" % s["id"])
+			if s["pops"][i] == "fleches":
+				bundles += 1
+	var arc_step: Dictionary = Recipe.STEPS[Recipe.STEPS.find(Recipe.STEPS.filter(func(s): return s["id"] == "arc")[0])]
+	_check(bundles == arc_step["needs"]["fleches"], "autant de paquets de flèches à trouver que l'arc en demande")
+	# Partie commencée avant l'arrivée de l'arc : les pièces manquantes apparaissent près du feu.
+	game.reset()
+	while game.step()["id"] != "arc":
+		game.step_index += 1
+	game.inventory.clear()
+	game.add_item("fleches")
+	_check(game.ensure_gear() == 6 and game.ensure_gear() == 0, "pièces manquantes ajoutées une seule fois (%d)" % game.pops.size())
+	game.reset()
 	_check(not game.scores.has("peluches") and game.rating()[1] == 24, "la pince n'est pas notée")
 	print("Test recette : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)

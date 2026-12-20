@@ -9,6 +9,12 @@ const IngredientScene := preload("res://scenes/ingredient.tscn")
 const PigScene := preload("res://scenes/pig.tscn")
 const PIG_CELL := Vector2i(36, 20)
 const Plushies := preload("res://scripts/plushies.gd")
+const Battle := preload("res://scripts/battle.gd")
+const Invasion := preload("res://scripts/invasion.gd")
+const GameOver := preload("res://scripts/game_over.gd")
+## Arbres où les pigeons pirates font leurs nids (des arbres décoratifs du pré).
+const NEST_CELLS := [Vector2i(5, 14), Vector2i(22, 6), Vector2i(12, 19), Vector2i(35, 8)]
+const BATTLE_SHADE := Color(0.88, 0.85, 0.95)
 const MINIGAMES := {
 	"dosage": preload("res://scripts/minigames/dosage.gd"),
 	"basting": preload("res://scripts/minigames/basting.gd"),
@@ -23,6 +29,11 @@ const MINIGAMES := {
 
 var _near := {}  # stations où se trouve le joueur
 var _minigame: MiniGame = null  # mini-jeu ouvert, s'il y en a un
+var _pop_nodes := {}            # pièces de l'arc posées dans le pré : id -> noeud
+var _battle: Node2D = null      # le combat contre les pigeons, s'il est en cours
+var _in_cutscene := false
+var _dialogue: GbDialogue
+var _shade: CanvasModulate
 
 @onready var entities: Node2D = $Entities
 @onready var dialogue_panel: PanelContainer = $UI/Dialogue
@@ -52,6 +63,7 @@ func _ready() -> void:
 	Game.inventory_changed.connect(_refresh_ui)
 	Game.progress_changed.connect(_refresh_ui)
 	Game.step_changed.connect(_on_step_changed)
+	Game.pops_changed.connect(func() -> void: _sync_pops.call_deferred(true))
 	action_button.pressed.connect(_on_action)
 	$UI/End/Box/Restart.pressed.connect(_on_restart)
 	sound_button.pressed.connect(_on_sound_toggled)
@@ -63,7 +75,14 @@ func _ready() -> void:
 	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
 		$Entities/Player.global_position = Game.player_position
 		cam.reset_smoothing()
+	_shade = CanvasModulate.new()
+	add_child(_shade)
+	_dialogue = GbDialogue.new()
+	$UI.add_child(_dialogue)
 	_spawn_step_objects()
+	_sync_pops(false)
+	if Game.step().get("battle", false):
+		_start_defense.call_deferred(not Game.skip_intro)
 	_refresh_ui()
 
 
@@ -132,6 +151,8 @@ func _spawn_step_objects() -> void:
 		ingredient.spawn_index = i
 		ingredient.position = _cell_center(spawns[i][1])
 		entities.add_child(ingredient)
+	if step.get("id", "") == "arc":
+		Game.ensure_gear()  # pièces de l'arc manquantes : elles apparaissent près du feu de camp
 	if step.get("pig", false) and not Game.has_item("cochon"):
 		var pig := PigScene.instantiate()
 		pig.position = _cell_center(PIG_CELL)
@@ -161,6 +182,9 @@ func _on_step_changed() -> void:
 	# Différé : l'étape peut se terminer pendant un signal de la physique,
 	# où l'on n'a pas le droit d'ajouter des zones de collision.
 	_spawn_step_objects.call_deferred()
+	if Game.step().get("battle", false):
+		_start_defense.call_deferred(true)
+		return
 	var text := ""
 	if Game.step_index > 0:
 		text = Recipe.STEPS[Game.step_index - 1]["done"]
@@ -170,6 +194,128 @@ func _on_step_changed() -> void:
 			text += "\n" + next
 	_show_dialogue(text)
 	_refresh_ui()
+
+
+## Pièces de l'arc jaillies (Game.pops) : on fait apparaître celles qui manquent dans le pré.
+## live : elles viennent de jaillir de l'objet ramassé, elles font un petit bond.
+func _sync_pops(live: bool) -> void:
+	var ids := {}
+	for pop in Game.pops:
+		ids[pop["id"]] = true
+		if _pop_nodes.has(pop["id"]) and is_instance_valid(_pop_nodes[pop["id"]]):
+			continue
+		var ingredient := IngredientScene.instantiate()
+		ingredient.item_name = pop["item"]
+		ingredient.pop_id = pop["id"]
+		var start := _cell_center(Vector2i(pop["cell"][0], pop["cell"][1]))
+		# Elle retombe assez loin pour qu'on la voie bondir, du côté opposé au joueur.
+		var side := -1.0 if $Entities/Player.position.x > start.x else 1.0
+		if start.x + side * 28 < 24 or start.x + side * 28 > WORLD_TILES.x * 16 - 24:
+			side = -side
+		var land := start + Vector2(side * 28, 10)
+		ingredient.position = land
+		entities.add_child(ingredient)
+		_pop_nodes[pop["id"]] = ingredient
+		if live:  # elle jaillit de l'objet ramassé et retombe à côté
+			var sprite: Node2D = ingredient.get_node("Sprite2D")
+			ingredient.position = start
+			ingredient.monitoring = false  # pas ramassée pendant le bond
+			var tween := ingredient.create_tween().set_parallel()
+			tween.tween_property(ingredient, "position", land, 0.45)
+			tween.tween_property(sprite, "position:y", sprite.position.y - 14, 0.22).set_ease(Tween.EASE_OUT)
+			tween.chain().tween_property(sprite, "position:y", sprite.position.y, 0.23).set_ease(Tween.EASE_IN)
+			tween.chain().tween_callback(func() -> void: ingredient.monitoring = true)
+			Sfx.play("pickup", 0.2)
+	for id in _pop_nodes.keys():
+		if not ids.has(id):
+			if is_instance_valid(_pop_nodes[id]):
+				_pop_nodes[id].queue_free()
+			_pop_nodes.erase(id)
+
+
+# --- Défense du repas ---------------------------------------------------------
+
+func _meal_point() -> Vector2:
+	return $Entities/Table.position + Vector2(0, -16)
+
+
+func _nest_points() -> Array:
+	return NEST_CELLS.map(func(cell: Vector2i) -> Vector2: return _cell_center(cell) + Vector2(0, -9))
+
+
+## L'invasion (cinématique), puis le combat. intro : false pour « Réessayer le combat ».
+func _start_defense(intro: bool) -> void:
+	if _battle != null or _in_cutscene:
+		return
+	Game.skip_intro = false
+	dialogue_panel.hide()
+	var guardians := Battle.guardian_list(Game.plushies)
+	if intro:
+		_in_cutscene = true
+		$Entities/Player.set_frozen(true)
+		_refresh_ui()
+		var scene := Invasion.new()
+		scene.z_index = 20
+		scene.meal_point = _meal_point()
+		scene.nest_points = _nest_points()
+		scene.guardian_ids = guardians
+		scene.guard_spots = Battle.GUARD_SPOTS
+		scene.dialogue = _dialogue
+		scene.shade = _shade
+		add_child(scene)
+		scene.play()
+		await scene.finished
+		_in_cutscene = false
+		$Entities/Player.set_frozen(false)
+	else:
+		_shade.color = BATTLE_SHADE
+	_battle = Battle.new()
+	add_child(_battle)
+	_battle.setup(_meal_point(), _nest_points(), guardians, Game.arrows, $Entities/Player)
+	_battle.dish = $Entities/Table/Dish
+	_battle.build_hud($UI)
+	_battle.won.connect(_on_battle_won)
+	_battle.lost.connect(_on_battle_lost)
+	_refresh_ui()
+
+
+func _on_battle_won() -> void:
+	_battle.remove_hud()
+	_in_cutscene = true
+	$Entities/Player.set_frozen(true)
+	var scene := Invasion.new()
+	scene.z_index = 20
+	scene.meal_point = _meal_point()
+	scene.dialogue = _dialogue
+	scene.shade = _shade
+	add_child(scene)
+	scene.play_victory()
+	await scene.finished
+	_battle.queue_free()
+	_battle = null
+	_in_cutscene = false
+	$Entities/Player.set_frozen(false)
+	Game.win_battle()
+
+
+## Le méchoui est dévoré : écran de défaite, la caméra se rapproche du plat vide.
+func _on_battle_lost() -> void:
+	_battle.remove_hud()
+	_in_cutscene = true
+	$Entities/Player.set_frozen(true)
+	dialogue_panel.hide()
+	var cam: Camera2D = $Entities/Player/Camera2D
+	var tween := create_tween().set_parallel()
+	tween.tween_property(cam, "zoom", Vector2(1.6, 1.6), 3.0).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(cam, "offset", _meal_point() - $Entities/Player.global_position, 3.0).set_trans(Tween.TRANS_SINE)
+	for node in [$UI/Hud, sound_button, vibration_button, $UI/Version]:
+		node.hide()
+	var screen := GameOver.new()
+	$UI.add_child(screen)
+	screen.retry.connect(func() -> void:
+		Game.skip_intro = true
+		get_tree().reload_current_scene())
+	screen.restart.connect(_on_restart)
 
 
 func _on_action() -> void:
@@ -309,7 +455,8 @@ func _station_text(station_id: String) -> String:
 
 func _show_dialogue(text: String) -> void:
 	dialogue_label.text = text.strip_edges()
-	dialogue_panel.visible = dialogue_label.text != ""
+	# Pendant l'invasion et le combat, seule la boîte façon Game Boy parle.
+	dialogue_panel.visible = dialogue_label.text != "" and not _in_cutscene and _battle == null
 
 
 func _refresh_ui() -> void:
@@ -325,7 +472,7 @@ func _refresh_ui() -> void:
 	var acting := false
 	for station_id in _near:
 		acting = acting or Game.can_act(station_id)
-	acting = acting and _minigame == null
+	acting = acting and _minigame == null and not _in_cutscene
 	action_box.visible = acting
 	if acting:
 		action_button.text = Game.step()["action"]

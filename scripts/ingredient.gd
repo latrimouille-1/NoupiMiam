@@ -5,6 +5,7 @@ const Recipe := preload("res://scripts/recipe.gd")
 
 @export var item_name := "tomate"
 @export var spawn_index := -1  ## place dans la liste « spawns » de l'étape
+@export var pop_id := ""       ## pièce de l'arc jaillie d'un autre objet (Game.pops)
 
 
 func _ready() -> void:
@@ -15,5 +16,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		Sfx.play("pickup")
-		Game.add_item(item_name, spawn_index)
+		if pop_id != "":
+			Game.pick_pop(pop_id)
+		else:
+			Game.add_item(item_name, spawn_index)
 		queue_free()

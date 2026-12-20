@@ -2,7 +2,8 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.10)
+## Version actuelle (v0.11)
+- L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
@@ -19,10 +20,13 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   Le cochon et la farce partent au feu quand on fourre le cochon, la marinade quand on l'a badigeonné.
 - Animations du feu de camp : le cochon arrive sur la broche, tourne d'un quart de tour à chaque « Tourner »
   et dore, la graisse goutte, la fumée monte, le feu s'embrase ; éclats de marinade, de viande et gerbe dorée.
-- La recette en 12 étapes :
+- La recette en 14 étapes :
   1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp),
      puis le mini-jeu **Trépieds** : taper quand le curseur passe dans la zone verte pour enfoncer chaque branche
      (le curseur accélère à chaque branche)
+     Pendant la collecte des objets des premières étapes, les pièces de l'arc jaillissent de certains objets
+     ramassés (bois d'if, corde, paquets de flèches) : il faut les ramasser aussi. Si une pièce manque à
+     l'étape de l'arc, elle réapparaît près du feu de camp.
   2. Faire un feu (3 bûches + 1 silex), puis le mini-jeu **Feu** : frotter le silex en glissant le doigt de gauche
      à droite pour faire des étincelles, puis garder « Souffler » appuyé pour tenir la flamme dans la zone
   3. Chasser le cochon de lait (il s'enfuit quand on approche) et le ramener au chef
@@ -46,9 +50,22 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       à côté du chef : la pince va et vient, on la lâche pile au-dessus d'une peluche pour l'attraper (un peu à
       côté, elle glisse en remontant). Trois peluches, d'après de vraies peluches : le Panda, le Vieux nounours
       et l'Ourson en pyjama. « Plus tard » ferme la pince sans finir l'étape. Pas d'étoiles pour ce mini-jeu.
-      Les peluches gagnées s'assoient à table, s'affichent sur l'écran de fin et sont gardées d'une partie
-      à l'autre : elles serviront pour la suite du jeu.
-  12. Déguster à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
+      Les peluches gagnées repartent à zéro à chaque partie.
+      Avant la pince, l'étape **Fabriquer un arc** (au feu de camp) : bois d'if, corde et 5 paquets de flèches
+      donnent un arc et 15 flèches ; l'héroïne porte ensuite l'arc.
+  12. L'invasion : cinématique façon dialogues Game Boy (texte qui s'affiche lettre par lettre, on touche pour
+      avancer). Le ciel s'assombrit, une soucoupe arrive, le Capitaine Roucoule et ses pigeons pirates de l'espace
+      annoncent qu'ils vont conquérir le monde, en commençant par le méchoui. L'héroïne appelle ses peluches,
+      qui viennent garder la table.
+  13. Défendre le repas : les pigeons (corsaires, astronautes) volent vers le méchoui en battant des ailes ;
+      certains se posent et finissent à pied, la tête qui va et vient comme de vrais pigeons, puis picorent
+      le méchoui (jauge « Méchoui »). Des nids dans les arbres en font naître d'autres ; une flèche indique les nids hors écran.
+      « Tirer » vise le pigeon ou le nid le plus proche à portée ; les flèches tombent au sol et se ramassent.
+      Les peluches font fuir les pigeons qui approchent. Une fois tous les nids détruits, le Capitaine arrive
+      en personne (7 flèches pour le faire fuir). Si le méchoui est entièrement mangé, scène de défaite façon
+      Vice City (« MÉCHOUI DÉVORÉ ») avec « Réessayer le combat » ou « Rejouer depuis le début ».
+      Les peluches gardiennes s'assoient ensuite à table.
+  14. Déguster à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
 ## Structure
@@ -60,6 +77,11 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
   `cooking.gd`, `cutting.gd`, `table_setting.gd` et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
+- `scripts/battle.gd` : le combat contre les pigeons ; les réglages de difficulté (vitesse, appétit, nids,
+  flèches, peluches) sont en constantes en haut du fichier.
+- `scripts/invasion.gd` : les cinématiques de l'invasion et de la victoire (textes modifiables dans le fichier).
+- `scripts/gb_dialogue.gd` : la boîte de dialogue façon Game Boy.
+- `scripts/game_over.gd` : l'écran de défaite façon Vice City.
 - `scripts/plushies.gd` : les peluches à gagner et le nombre de jetons donnés selon les étoiles.
 - `scripts/station.gd` : zone d'interaction (le chef, le feu de camp, la table).
 - `scripts/table.gd` : la table. Ce qu'on apporte au chef y est posé ; après la marinade et la farce, les ingrédients
@@ -69,6 +91,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `scripts/pig.gd` : le cochon de lait qui se promène et s'enfuit.
 - `scenes/` : main, player, chef, camp, table, claw_machine, pig, ingredient, tree
 - `assets/sprites/` : sprites provisoires 16x16, à remplacer par de vrais assets (Kenney Tiny Town / Tiny Dungeon)
+- `assets/sprites/pigeon_*_anim.png` : animations des pigeons (vol, marche, picore), 8 images de 16x16 par bande.
 - `assets/sounds/` : sons provisoires synthétisés ; on peut remplacer un `.wav` par un vrai son du même nom
 - `tests/test_recipe.gd` : joue toute la recette sans interface pour vérifier qu'aucune étape ne bloque :
   `godot --headless --path . -s tests/test_recipe.gd`
@@ -76,5 +99,8 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `tests/test_minigames.gd` : joue chaque mini-jeu avec des stratégies simples (parfaite, sans rien faire…)
   et vérifie les étoiles.
 - `tests/test_borders.gd` : pousse le cochon contre chaque bord du pré et vérifie qu'il ne peut pas sortir.
+- `tests/test_battle.gd` : défaite, peluches gardiennes, tirs, nids, ramassage des flèches, victoire,
+  dialogue Game Boy et écran de défaite.
+- `assets/fonts/` : DejaVu Sans Mono (licence libre Bitstream Vera / DejaVu), pour les dialogues et la défaite.
 
 Moteur : Godot 4.8, rendu Compatibility, export Android.

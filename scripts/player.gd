@@ -9,6 +9,21 @@ var _touch_on_ui := false  # le doigt est posé sur un bouton : on ne bouge pas
 var _step_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
+var bow: Sprite2D  # l'arc à la main, une fois fabriqué
+
+
+func _ready() -> void:
+	bow = Sprite2D.new()
+	bow.texture = preload("res://assets/sprites/bow.png")
+	bow.scale = Vector2(0.55, 0.55)
+	bow.position = Vector2(6, -7)
+	add_child(bow)
+	Game.step_changed.connect(_update_bow)
+	_update_bow()
+
+
+func _update_bow() -> void:
+	bow.visible = Game.is_done("arc")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,6 +63,8 @@ func _physics_process(delta: float) -> void:
 	velocity = dir * speed
 	if dir.x != 0.0:
 		sprite.flip_h = dir.x < 0.0
+		bow.flip_h = sprite.flip_h
+		bow.position.x = -6.0 if sprite.flip_h else 6.0
 	move_and_slide()
 	_footsteps(delta)
 

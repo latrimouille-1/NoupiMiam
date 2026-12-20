@@ -6,6 +6,7 @@ signal inventory_changed
 signal step_changed      ## une étape vient d'être terminée (ou la partie recommence)
 signal progress_changed  ## un objet apporté ou un geste fait dans l'étape en cours
 signal plushies_changed  ## une peluche gagnée à la pince
+signal pops_changed      ## une pièce de l'arc vient de jaillir (ou a été ramassée)
 
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
@@ -23,7 +24,10 @@ var scores := {}                   # étoiles gagnées à chaque mini-jeu : id d
 var sound_on := true
 var vibration_on := true
 var tokens := 0                    # jetons pour la pince à peluches (gagnés avec les étoiles)
-var plushies := {}                 # peluches gagnées : id -> nombre, gardées d'une partie à l'autre
+var plushies := {}                 # peluches gagnées à la pince : id -> nombre (remis à zéro à chaque partie)
+var pops: Array = []               # pièces de l'arc jaillies, pas encore ramassées : {"id", "item", "cell": [x, y]}
+var arrows := 0                    # flèches dans le carquois (l'arc fabriqué)
+var skip_intro := false            # « Réessayer le combat » : pas de nouvelle cinématique (non sauvegardé)
 
 
 func _ready() -> void:
@@ -52,6 +56,8 @@ func save_game(track_player := true) -> void:
 		"vibration_on": vibration_on,
 		"tokens": tokens,
 		"plushies": plushies,
+		"pops": pops,
+		"arrows": arrows,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
@@ -86,6 +92,11 @@ func load_game() -> bool:
 	vibration_on = data.get("vibration_on", true)
 	tokens = int(data.get("tokens", 0))
 	plushies = {}
+	pops = []
+	for pop in data.get("pops", []):
+		if pop is Dictionary and Recipe.ITEMS.has(pop.get("item", "")):
+			pops.append({"id": str(pop["id"]), "item": pop["item"], "cell": [int(pop["cell"][0]), int(pop["cell"][1])]})
+	arrows = int(data.get("arrows", 0))
 	var saved_plushies: Dictionary = data.get("plushies", {})
 	for id in saved_plushies:
 		if Plushies.PLUSHIES.has(id):
@@ -115,7 +126,10 @@ func reset() -> void:
 	gestures = 0
 	picked.clear()
 	scores = {}
-	tokens = 0  # les peluches, elles, restent
+	tokens = 0
+	plushies = {}
+	pops = []
+	arrows = 0
 	player_position = null  # « Rejouer » : retour à la position de départ
 	save_game(false)
 	inventory_changed.emit()
@@ -152,12 +166,55 @@ func is_done(step_id: String) -> bool:
 
 
 ## Ramasse un objet. spawn_index : sa place dans la liste « spawns » de l'étape (-1 sinon).
+## Si l'étape le prévoit (« pops »), une pièce de l'arc jaillit de l'objet ramassé.
 func add_item(item: String, spawn_index := -1) -> void:
 	inventory.append(item)
 	if spawn_index >= 0:
 		picked.append(spawn_index)
+		var step_pops: Dictionary = step().get("pops", {})
+		var pop_id := "%s:%d" % [step()["id"], spawn_index]
+		if step_pops.has(spawn_index) and not pops.any(func(p: Dictionary) -> bool: return p["id"] == pop_id):
+			var cell: Vector2i = step()["spawns"][spawn_index][1]
+			pops.append({"id": pop_id, "item": step_pops[spawn_index], "cell": [cell.x, cell.y]})
+			pops_changed.emit()
 	save_game()
 	inventory_changed.emit()
+
+
+## Ramasse une pièce de l'arc jaillie.
+func pick_pop(pop_id: String) -> void:
+	for pop in pops:
+		if pop["id"] == pop_id:
+			pops.erase(pop)
+			inventory.append(pop["item"])
+			save_game()
+			inventory_changed.emit()
+			pops_changed.emit()
+			return
+
+
+## Étape de l'arc : si des pièces manquent (partie commencée avant leur arrivée, par exemple),
+## elles apparaissent près du feu de camp. Renvoie le nombre de pièces ajoutées.
+const FALLBACK_CELLS := [Vector2i(19, 8), Vector2i(20, 10), Vector2i(19, 12), Vector2i(21, 12), Vector2i(22, 9),
+		Vector2i(21, 7), Vector2i(18, 13)]
+func ensure_gear() -> int:
+	if is_finished() or step().get("id", "") != "arc":
+		return 0
+	var added := 0
+	var needs: Dictionary = step()["needs"]
+	for item in needs:
+		var have: int = delivered.get(item, 0) + inventory.count(item)
+		for pop in pops:
+			if pop["item"] == item:
+				have += 1
+		for i in needs[item] - have:
+			var cell: Vector2i = FALLBACK_CELLS[(pops.size() + added) % FALLBACK_CELLS.size()]
+			pops.append({"id": "secours:%s:%d" % [item, i], "item": item, "cell": [cell.x, cell.y]})
+			added += 1
+	if added > 0:
+		save_game()
+		pops_changed.emit()
+	return added
 
 
 func has_item(item: String) -> bool:
@@ -188,7 +245,7 @@ func needs_met() -> bool:
 
 
 func gestures_needed() -> int:
-	if step().has("minigame"):
+	if step().has("minigame") or step().get("battle", false):
 		return 1  # le mini-jeu compte comme un seul geste
 	return step().get("gestures", 0)
 
@@ -246,8 +303,17 @@ func deliver(station: String) -> int:
 
 ## Le bouton d'action est-il utilisable à cette station ?
 func can_act(station: String) -> bool:
-	return not is_finished() and step()["station"] == station \
+	return not is_finished() and step()["station"] == station and not step().get("battle", false) \
 			and needs_met() and gestures < gestures_needed()
+
+
+## Combat gagné : les pigeons sont partis, l'étape se termine.
+func win_battle() -> void:
+	if is_finished() or not step().get("battle", false):
+		return
+	gestures = gestures_needed()
+	save_game()
+	_check_complete()
 
 
 func act() -> void:
@@ -268,6 +334,8 @@ func _check_complete() -> void:
 	picked.clear()
 	if step().get("id", "") == TOKENS_STEP:  # les étoiles gagnées deviennent des jetons
 		tokens += Plushies.tokens_for(rating()[0])
+	if Recipe.STEPS[step_index - 1]["id"] == "arc":  # l'arc est fabriqué : le carquois est plein
+		arrows = Recipe.STEPS[step_index - 1]["needs"]["fleches"] * Recipe.ARROWS_PER_BUNDLE
 	save_game()
 	step_changed.emit()
 

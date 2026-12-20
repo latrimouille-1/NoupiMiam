@@ -73,9 +73,16 @@ func _run() -> void:
 			"jetons et peluches retrouvés : %d, %s" % [game.tokens, game.plushies])
 	_check(game.use_token() and game.tokens == 1, "un jeton utilisé")
 	game.reset()
-	_check(game.tokens == 0 and game.plushies.get("panda") == 2, "« Rejouer » garde les peluches")
-	game.plushies = {}
+	_check(game.tokens == 0 and game.plushies.is_empty(), "« Rejouer » remet jetons et peluches à zéro")
+	# Pièces de l'arc jaillies mais pas encore ramassées, et flèches.
+	game.pops = [{"id": "feu:3", "item": "corde", "cell": [44, 15]}]
+	game.arrows = 12
 	game.save_game(false)
+	game.pops = []
+	game.arrows = 0
+	_check(game.load_game() and game.pops.size() == 1 and game.pops[0]["item"] == "corde" and game.pops[0]["cell"] == [44, 15]
+			and game.arrows == 12, "pièces de l'arc et flèches retrouvées : %s" % [game.pops])
+	game.reset()
 
 	DirAccess.remove_absolute(TEST_SAVE)
 	print("Test sauvegarde : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

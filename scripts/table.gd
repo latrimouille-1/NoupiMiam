@@ -51,7 +51,7 @@ func refresh() -> void:
 ## Une peluche de chaque sorte gagnée, assise sur la table (entre les deux couverts, derrière le plat).
 func _place_plushies() -> void:
 	var owned: Array = []
-	if Game.is_done("peluches"):
+	if Game.is_done("defense"):  # pendant le combat, elles montent la garde autour de la table
 		owned = Plushies.ORDER.filter(func(id: String) -> bool: return Game.plushies.get(id, 0) > 0)
 	for id in _plush_sprites.keys():
 		if id not in owned:

@@ -11,7 +11,9 @@ extends RefCounted
 ## - pig      : fait apparaître le cochon de lait à attraper ;
 ## - sound    : son joué à chaque geste (fichier assets/sounds/<sound>.wav) ;
 ## - product  : ce que le chef prépare avec les objets apportés (il remplace ces objets sur la table) ;
-## - uses     : objets posés sur la table qu'on emporte pour cette étape (ils quittent la table une fois finie).
+## - uses     : objets posés sur la table qu'on emporte pour cette étape (ils quittent la table une fois finie) ;
+## - pops     : {indice dans spawns : objet} : en ramassant cet objet, un autre en jaillit (pièces de l'arc) ;
+## - battle   : l'étape est le combat contre les pigeons pirates (scripts/battle.gd), sans bouton d'action.
 ## Ce qu'on apporte au chef est posé sur la table à côté de lui.
 ## Pour ajouter ou modifier une étape, il suffit de changer ce fichier.
 
@@ -35,7 +37,14 @@ const ITEMS := {
 	# Préparés par le chef (ils ne se ramassent pas) :
 	"marinade": {"name": "marinade sèche", "sprite": "bowl_marinade"},
 	"farce": {"name": "farce", "sprite": "bowl_stuffing"},
+	# Pour l'arc : ils sautent d'un objet ramassé (« pops »), puis on fabrique l'arc au feu de camp.
+	"bois_arc": {"name": "bois d'if", "sprite": "bow_wood"},
+	"corde": {"name": "corde", "sprite": "rope"},
+	"fleches": {"name": "paquet de flèches", "sprite": "arrows"},
 }
+
+## Flèches dans un paquet ramassé.
+const ARROWS_PER_BUNDLE := 3
 
 const STEPS := [
 	{
@@ -43,6 +52,7 @@ const STEPS := [
 		"title": "Construire le tourne-broche",
 		"goal": "apporte 6 branches (2 trépieds de 3 branches) et 1 tige de fer au feu de camp.",
 		"station": "camp",
+		"pops": {2: "bois_arc", 5: "fleches"},
 		"minigame": "tripods",
 		"rating": "Trépieds",
 		"needs": {"branche": 6, "tige": 1},
@@ -58,6 +68,7 @@ const STEPS := [
 		"title": "Faire un feu",
 		"goal": "apporte 3 bûches et 1 silex au feu de camp.",
 		"station": "camp",
+		"pops": {1: "fleches", 3: "corde"},
 		"minigame": "fire",
 		"rating": "Feu",
 		"needs": {"bois": 3, "silex": 1},
@@ -82,6 +93,7 @@ const STEPS := [
 		"title": "La marinade",
 		"goal": "rapporte au chef les épices et les herbes de la marinade.",
 		"station": "chef",
+		"pops": {1: "fleches", 5: "fleches"},
 		"needs": {"sel": 1, "poivre": 1, "ail": 1, "paprika": 1, "origan": 1, "basilic": 1, "thym": 1},
 		"product": "marinade",
 		"minigame": "dosage",
@@ -98,6 +110,7 @@ const STEPS := [
 		"title": "La farce",
 		"goal": "rapporte au chef les ingrédients de la farce.",
 		"station": "chef",
+		"pops": {2: "fleches"},
 		"minigame": "stuffing",
 		"rating": "Farce",
 		"needs": {"tomate": 1, "oignon": 1, "pain": 1, "pomme": 1},
@@ -171,6 +184,19 @@ const STEPS := [
 		"done": "La table est mise ! Le méchoui est servi.",
 	},
 	{
+		"id": "arc",
+		"title": "Fabriquer un arc",
+		"goal": "apporte le bois d'if, la corde et les flèches au feu de camp.",
+		"station": "camp",
+		"needs": {"bois_arc": 1, "corde": 1, "fleches": 5},
+		"gestures": 3,
+		"action": "Fabriquer",
+		"sound": "twang",
+		"chef": "Chef : Hmm… J'ai un drôle de pressentiment. Tu as trouvé du bois d'if, une corde et des flèches en ramassant les ingrédients ? Fabrique-toi un arc au feu de camp. On ne sait jamais.",
+		"act": "Courbe le bois, tends la corde… et vérifie les flèches !",
+		"done": "Ton arc est prêt, avec 15 flèches !",
+	},
+	{
 		"id": "peluches",
 		"title": "Gagner des peluches",
 		"goal": "joue tes jetons à la pince à peluches, à côté du chef.",
@@ -179,7 +205,17 @@ const STEPS := [
 		"action": "Jouer",
 		"chef": "Chef : Bravo, la table est mise ! Le méchoui doit reposer un peu. Tes étoiles t'ont rapporté des jetons : va les jouer à la pince à peluches, juste à côté de moi. Garde bien les peluches gagnées, elles serviront pour la suite !",
 		"act": "Lâche la pince pile au-dessus d'une peluche !",
-		"done": "Chef : Quelles belles peluches ! Maintenant, à table !",
+		"done": "Chef : Quelles belles peluches !",
+	},
+	{
+		"id": "defense",
+		"title": "Défendre le repas",
+		"goal": "tire sur les pigeons pirates et détruis leurs nids dans les arbres !",
+		"station": "table",
+		"battle": true,
+		"chef": "Chef : Les pigeons ! Détruis leurs nids dans les arbres !",
+		"act": "Protège le méchoui !",
+		"done": "Les pigeons pirates sont repartis dans l'espace !",
 	},
 	{
 		"id": "deguster",
