@@ -188,10 +188,11 @@ func is_finished() -> bool:
 	return step_index >= Recipe.STEPS.size()
 
 
+## Étape terminée ? Une étape cachée qui a été sautée (œuf d'or pas attrapé) ne compte pas comme faite.
 func is_done(step_id: String) -> bool:
 	for i in step_index:
 		if Recipe.STEPS[i]["id"] == step_id:
-			return true
+			return _unlocked(Recipe.STEPS[i])
 	return false
 
 

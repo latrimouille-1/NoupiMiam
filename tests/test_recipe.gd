@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_check(game.step_count() == Recipe.STEPS.size() - 1, "sans l'œuf d'or, l'étape cachée n'est pas comptée")
 	_play(game, false)
 	_check(game.is_finished(), "recette terminée")
+	_check(not game.is_done("couver"), "sans l'œuf d'or, l'étape cachée n'est pas faite (pas d'œuf au feu)")
 	_check(game.tokens == 6, "méchoui parfait : 6 jetons pour la pince (%d)" % game.tokens)
 	var rating: Array = game.rating()
 	_check(rating[0] == 24 and rating[1] == 24 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
@@ -77,7 +78,8 @@ func _initialize() -> void:
 	# Avec l'œuf d'or : l'étape cachée « couver » se joue, avant le combat.
 	game.reset()
 	_play(game, true)
-	_check(game.is_finished() and game.golden_egg and not game.has_item("oeuf_or"), "recette avec l'œuf d'or terminée")
+	_check(game.is_finished() and game.golden_egg and not game.has_item("oeuf_or") and game.is_done("couver"),
+			"recette avec l'œuf d'or terminée, l'œuf couvé")
 	game.reset()
 	_check(not game.golden_egg and not game.barbu, "remise à zéro : plus d'œuf d'or")
 	print("Test recette : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

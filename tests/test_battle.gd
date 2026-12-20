@@ -225,6 +225,8 @@ func _test_main_scene() -> void:
 	var main := current_scene
 	_check(main._battle != null and main._battle.arrows == 15 and main._battle.guards.size() == 1, "combat lancé dans le pré")
 	_check(main._battle.nests.size() == 4, "quatre nids dans les arbres")
+	_check(main._battle.egg_point == null and not main.get_node("Entities/Camp").egg.visible and not main._battle.waves_enabled,
+			"sans l'œuf d'or attrapé : pas d'œuf au feu, pas d'éclosion, pas de vagues")
 	_check(not main.action_box.visible, "pas de bouton d'action pendant le combat")
 	_check(main._joystick.visible, "joystick visible pendant le combat")
 	var player: Node2D = main.get_node("Entities/Player")

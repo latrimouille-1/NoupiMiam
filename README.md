@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.12)
+## Version actuelle (v0.12.1)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : joystick à l'écran, en bas à gauche, à moitié transparent (au PC : les flèches du clavier).
