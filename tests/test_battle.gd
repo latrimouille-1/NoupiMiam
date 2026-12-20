@@ -265,12 +265,11 @@ func _test_barbu_at_table() -> void:
 		_check(table.barbu.visible == with_barbu, "Barbu à table : %s" % ("oui" if with_barbu else "non (pas d'œuf)"))
 		if with_barbu:
 			game.deliver("table")
-			game.act()
+			_check(table._barbu_bites == 0, "pas encore de bouchée avant le quiz")
+			game.finish_minigame(3)  # le Noupi Quizz est fini : on mange
 			await create_timer(0.3).timeout
 			_check(table._barbu_bites == 1 and table.get_children().any(func(c): return c is Label and c.text == "Miam !"),
 					"il prend une bouchée avec l'héroïne")
-			game.act()
-			game.act()
 			_check(game.is_finished() and table.barbu.visible and table.barbu.frame == 2, "repu, il reste à table à la fin")
 	game.reset()
 

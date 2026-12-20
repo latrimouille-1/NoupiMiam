@@ -47,7 +47,8 @@ func _run() -> void:
 		if node.get_script() and node.get_script().resource_path.ends_with("ingredient.gd"):
 			items.append(node.spawn_index)
 	items.sort()
-	_check(items == [2, 3, 4, 5], "objets restants dans le pré : %s" % [items])
+	# -1 : le paquet de flèches qui a jailli de la 1re branche, pas encore ramassé.
+	_check(items == [-1, 2, 3, 4, 5], "objets restants dans le pré (et la pièce d'arc jaillie) : %s" % [items])
 	_check(main.get_node("Entities/Player").global_position == Vector2(300, 200), "joueur replacé")
 
 	# Une sauvegarde d'une étape qui n'existe plus est ignorée.

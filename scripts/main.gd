@@ -25,6 +25,8 @@ const MINIGAMES := {
 	"cutting": preload("res://scripts/minigames/cutting.gd"),
 	"table_setting": preload("res://scripts/minigames/table_setting.gd"),
 	"claw": preload("res://scripts/minigames/claw.gd"),
+	"stuff_pig": preload("res://scripts/minigames/stuff_pig.gd"),
+	"quiz": preload("res://scripts/minigames/quiz.gd"),
 }
 
 var _near := {}  # stations où se trouve le joueur

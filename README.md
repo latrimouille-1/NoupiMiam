@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.13)
+## Version actuelle (v0.14)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : joystick à l'écran, en bas à gauche, à moitié transparent (au PC : les flèches du clavier).
@@ -11,42 +11,48 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - Sauvegarde automatique à chaque changement et quand Android met le jeu en pause : on reprend à la même étape,
   au même endroit, sans que les objets déjà ramassés réapparaissent. « Rejouer » (écran de fin) recommence à zéro.
 - Effets sonores : pas dans l'herbe, ramassage, dépôt, chaque geste, fin d'étape, fanfare finale,
-  grognements du cochon, crépitement du feu et grésillement de la graisse (plus forts quand on s'approche).
+  vrais grognements du cochon (« groin », reniflements, cris de panique quand il fuit, couinement quand on
+  l'attrape) avec de petits « groin groin » roses qui s'envolent au-dessus de lui, crépitement du feu et grésillement de la graisse (plus forts quand on s'approche).
   Bouton « Son : oui / non » en haut à droite.
 - Vibrations courtes avec les effets sonores (téléphone seulement), réglées dans `Sfx.HAPTICS`.
   Bouton « Vibreur : oui / non » sous celui du son.
 - Le numéro de version s'affiche en haut à droite, sous les boutons du son et du vibreur.
 - La table du chef : le cochon, les pots d'épices et les ingrédients qu'on lui apporte y sont posés ;
   une fois la marinade ou la farce préparée, les ingrédients disparaissent et le saladier apparaît.
-  Le cochon et la farce partent au feu quand on fourre le cochon, la marinade quand on l'a badigeonné.
+  Le cochon farci part à la broche une fois recousu, la marinade quand on l'a badigeonné.
 - Animations du feu de camp : le cochon arrive sur la broche, tourne d'un quart de tour à chaque « Tourner »
   et dore, la graisse goutte, la fumée monte, le feu s'embrase ; éclats de marinade, de viande et gerbe dorée.
-- La recette en 14 étapes (15 avec l'œuf d'or) :
+- La recette en 14 étapes (15 avec l'œuf d'or ; l'invasion, n° 13 ci-dessous, est une cinématique) :
   1. Construire le tourne-broche (2 trépieds de 3 branches chacun, soit 6 branches, + 1 tige de fer, au feu de camp),
      puis le mini-jeu **Trépieds** : taper quand le curseur passe dans la zone verte pour enfoncer chaque branche
      (le curseur accélère à chaque branche)
-     Pendant la collecte des objets des premières étapes, les pièces de l'arc jaillissent de certains objets
-     ramassés (bois d'if, corde, paquets de flèches) : il faut les ramasser aussi. Si une pièce manque à
-     l'étape de l'arc, elle réapparaît près du feu de camp.
   2. Faire un feu (3 bûches + 1 silex), puis le mini-jeu **Feu** : frotter le silex en glissant le doigt de gauche
-     à droite pour faire des étincelles, puis garder « Souffler » appuyé pour tenir la flamme dans la zone
-  3. Chasser le cochon de lait (il s'enfuit quand on approche) et le ramener au chef
-  4. La marinade sèche : sel, poivre, poudre d'ail, paprika, origan, basilic et thym séchés,
+     à droite pour faire des étincelles, puis garder « Souffler » appuyé pour tenir la flamme dans la zone.
+     Pendant la collecte des branches, de la tige, des bûches et du silex, les pièces de l'arc jaillissent de
+     certains objets ramassés (bois d'if, corde, paquets de flèches) : il faut les ramasser aussi.
+  3. Fabriquer un arc (au feu de camp) : bois d'if, corde et 5 paquets de flèches donnent un arc et 15 flèches ;
+     l'héroïne porte ensuite l'arc (il ne sert pas pour le cochon, qu'on veut entier !). Si une pièce manque,
+     elle réapparaît près du feu de camp.
+  4. Chasser le cochon de lait (il s'enfuit quand on approche, en grognant de plus belle) et le ramener au chef
+  5. La marinade sèche : sel, poivre, poudre d'ail, paprika, origan, basilic et thym séchés,
      puis le mini-jeu **Doser** : arrêter chaque cuillère pile à ras bord (2 de sel, 2 de poivre…)
-  5. La farce : tomate, oignon, pain, pomme (ingrédients provisoires), puis le mini-jeu **Farce** : retenir l'ordre
+  6. La farce : tomate, oignon, pain, pomme (ingrédients provisoires), puis le mini-jeu **Farce** : retenir l'ordre
      montré par le chef (3, puis 4, puis 5 ingrédients) et le refaire
-  6. Fourrer le cochon avec la farce
-  7. Masser le cochon : mini-jeu **Badigeonner**, couvrir tout le cochon du doigt avant la fin du temps
-  8. Faire cuire le cochon : mini-jeu **Cuire**, chaque face a sa jauge ; tourner souvent (la face du bas
+  7. Fourrer le cochon, sur la table à côté du chef (le cochon y est posé, pas au feu) : mini-jeu **Fourrer**,
+     faire glisser 6 cuillerées de farce du saladier dans le ventre du cochon (sur le dos, pattes en l'air), puis
+     le recoudre en touchant les 6 points de couture dans l'ordre. Farce renversée à côté ou mauvais point de
+     couture : une erreur ; noté sur les erreurs et le temps. Le cochon farci part ensuite à la broche.
+  8. Masser le cochon : mini-jeu **Badigeonner**, couvrir tout le cochon du doigt avant la fin du temps
+  9. Faire cuire le cochon : mini-jeu **Cuire**, chaque face a sa jauge ; tourner souvent (la face du bas
      cuit de plus en plus vite), remettre des bûches quand le feu baisse, et servir quand tout est doré
-  9. Découper le cochon : mini-jeu **Découpe**, trancher d'un trait de haut en bas pile sur les 4 pointillés ;
+  10. Découper le cochon : mini-jeu **Découpe**, trancher d'un trait de haut en bas pile sur les 4 pointillés ;
      la tranche est notée sur l'écart moyen et le pire écart, il faut aller jusqu'en bas, et chaque
      entaille à côté des pointillés coûte un point
-  10. Mettre la table, à côté du chef : mini-jeu **Table**, faire glisser assiettes, fourchettes, couteaux et verres
+  11. Mettre la table, à côté du chef : mini-jeu **Table**, faire glisser assiettes, fourchettes, couteaux et verres
       sur les deux sets (assiette au milieu, fourchette à gauche, couteau à droite, verre en haut à droite) ;
       un objet mal placé revient sur le plateau, et plus il est posé près de sa place, plus il rapporte.
       Le méchoui quitte la broche et arrive dans un plat sur la table.
-  11. Gagner des peluches : en arrivant à cette étape, les étoiles des mini-jeux deviennent des jetons
+  12. Gagner des peluches : en arrivant à cette étape, les étoiles des mini-jeux deviennent des jetons
       (2, plus 1 toutes les 6 étoiles, donc 6 pour un sans-faute). Mini-jeu **Pince à peluches**, à la machine
       à côté du chef : la pince va et vient, on la lâche pile au-dessus d'une peluche pour l'attraper (un peu à
       côté, elle glisse en remontant). Trois peluches, d'après de vraies peluches : le Panda, le Vieux nounours
@@ -55,13 +61,11 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       faut attraper presque au pixel près. Attrapé, il se dévoile (« PIÈCE CACHÉE ! ») et va dans le sac.
       Étape cachée **Couver l'œuf d'or** (seulement si on l'a attrapé) : le poser près du feu de camp.
       Les peluches gagnées repartent à zéro à chaque partie.
-      Avant la pince, l'étape **Fabriquer un arc** (au feu de camp) : bois d'if, corde et 5 paquets de flèches
-      donnent un arc et 15 flèches ; l'héroïne porte ensuite l'arc.
-  12. L'invasion : cinématique façon dialogues Game Boy (texte qui s'affiche lettre par lettre, on touche pour
+  13. L'invasion : cinématique façon dialogues Game Boy (texte qui s'affiche lettre par lettre, on touche pour
       avancer). Le ciel s'assombrit, une soucoupe arrive, le Capitaine Roucoule et ses pigeons pirates de l'espace
       annoncent qu'ils vont conquérir le monde, en commençant par le méchoui. L'héroïne appelle ses peluches,
       qui viennent garder la table.
-  13. Défendre le repas : les pigeons (corsaires, astronautes) volent vers le méchoui en battant des ailes ;
+  14. Défendre le repas : les pigeons (corsaires, astronautes) volent vers le méchoui en battant des ailes ;
       certains se posent et finissent à pied, la tête qui va et vient comme de vrais pigeons, puis picorent
       le méchoui (jauge « Méchoui »). Des nids dans les arbres en font naître d'autres ; une flèche indique les nids hors écran.
       « Tirer » vise le pigeon ou le nid le plus proche à portée ; les flèches tombent au sol et se ramassent.
@@ -78,8 +82,15 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       pas peur) et les Voltigeurs (ils zigzaguent et esquivent une flèche sur trois). Si le méchoui est entièrement mangé, scène de défaite façon
       Vice City (« MÉCHOUI DÉVORÉ ») avec « Réessayer le combat » ou « Rejouer depuis le début ».
       Les peluches gardiennes s'assoient ensuite à table.
-  14. Déguster (avec l'œuf d'or, le Barbu reste après la victoire : il s'attable et mange le méchoui avec
-      l'héroïne, « Miam ! » à chaque bouchée, et il apparaît sur l'écran de fin à côté des peluches) à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
+  15. Déguster, à table : pendant le repas, mini-jeu **Noupi Quizz**, le grand quiz télé du soir (une émission
+      inventée : plateau violet, projecteurs, logo néon avec un groin). Le chef présente ; l'équipe des Méchouis
+      (l'héroïne, et le Barbu s'il est né) affronte les Roucouleurs (le capitaine et un pigeon corsaire).
+      Trois manches : « Questions croustillantes » (questions loufoques, 3 réponses, 10 s), « Cochon ou Pigeon ? »
+      (à qui ça correspond, 4 s) et « Le Grand Final » (questions sur la partie : branches d'un trépied, sel de la
+      marinade, flèches, peluches… et, avec l'œuf d'or, sur l'œuf ou le Barbu). Étoiles selon les bonnes réponses.
+      Avec l'œuf d'or, le Barbu reste après la victoire : il s'attable, prend une bouchée (« Miam ! ») à la fin
+      du quiz et apparaît sur l'écran de fin à côté des peluches.
+      Écran de fin : les étoiles des 10 mini-jeux (1 à 3 chacun, 30 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
 ## Structure
@@ -90,7 +101,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
-  `cooking.gd`, `cutting.gd`, `table_setting.gd` et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
+  `stuff_pig.gd` (fourrer le cochon), `cooking.gd`, `cutting.gd`, `table_setting.gd`, `quiz.gd` (le Noupi Quizz) et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
 - `scripts/battle.gd` : le combat contre les pigeons ; les réglages de difficulté (vitesse, appétit, nids,
   flèches, peluches, vagues, éclosion, batteries du Barbu) sont en constantes en haut du fichier.
 - `scripts/invasion.gd` : les cinématiques de l'invasion, de l'éclosion de l'œuf d'or et de la victoire (textes modifiables dans le fichier).

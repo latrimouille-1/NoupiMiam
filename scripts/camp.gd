@@ -170,8 +170,6 @@ func _on_step_changed() -> void:
 ## Petite animation à chaque appui sur le bouton d'action.
 func _on_gesture(step_id: String) -> void:
 	match step_id:
-		"fourrer":
-			_squish(Vector2(1.15, 0.85))
 		"masser":
 			_burst(Color(1.0, 0.85, 0.4), 6)  # éclats de marinade
 			_squish(Vector2(1.08, 0.92))

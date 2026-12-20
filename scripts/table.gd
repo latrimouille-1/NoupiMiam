@@ -59,7 +59,7 @@ func refresh() -> void:
 	_place_barbu()
 
 
-## Le Barbu s'attable une fois les pigeons vaincus, et prend une bouchée à chaque « Déguster ».
+## Le Barbu s'attable une fois les pigeons vaincus, et prend une bouchée à la fin du repas.
 func _place_barbu() -> void:
 	var seated := Game.barbu and Game.is_done("defense")
 	if seated and not barbu.visible and _ready_done:
@@ -67,7 +67,8 @@ func _place_barbu() -> void:
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	barbu.visible = seated
 	barbu.frame = 2 if Game.is_finished() else 0  # repu : bras écartés
-	var bites: int = Game.gestures if Game.step().get("id", "") == EAT_STEP else 0
+	# Une bouchée quand le repas se termine (après le Noupi Quizz).
+	var bites: int = 1 if Game.is_done(EAT_STEP) else 0
 	if seated and _ready_done and bites > _barbu_bites:
 		_bite()
 	_barbu_bites = bites

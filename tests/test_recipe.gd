@@ -18,10 +18,10 @@ func _initialize() -> void:
 	_check(not game.is_done("couver"), "sans l'œuf d'or, l'étape cachée n'est pas faite (pas d'œuf au feu)")
 	_check(game.tokens == 6, "méchoui parfait : 6 jetons pour la pince (%d)" % game.tokens)
 	var rating: Array = game.rating()
-	_check(rating[0] == 24 and rating[1] == 24 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
+	_check(rating[0] == 30 and rating[1] == 30 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
 	_check(game.rating_title(7, 9) == "Délicieux !" and game.rating_title(3, 9) == "Correct", "appréciations")
 	for sound in ["pickup", "deliver", "clink", "oops", "step_done", "finish", "oink", "squeal", "crackle", "sizzle",
-			"step_grass_1", "step_grass_2", "step_grass_3"]:
+			"step_grass_1", "step_grass_2", "step_grass_3", "oink_2", "oink_3", "snort", "oink_panic"]:
 		_check(ResourceLoader.exists("res://assets/sounds/%s.wav" % sound), "son trouvé : %s" % sound)
 	# Ce qui est posé sur la table au fil de la recette.
 	var idx := func(id: String) -> int:
@@ -52,7 +52,7 @@ func _initialize() -> void:
 	game.add_item("branche", 2)
 	_check(game.pops.size() == 1 and game.pops[0]["item"] == "bois_arc" and game.pops[0]["cell"] == [3, 9],
 			"le bois d'if jaillit de la 3e branche : %s" % [game.pops])
-	game.add_item("branche", 0)
+	game.add_item("branche", 1)
 	_check(game.pops.size() == 1, "rien ne jaillit des autres branches")
 	game.pick_pop(game.pops[0]["id"])
 	_check(game.pops.is_empty() and game.has_item("bois_arc"), "bois d'if ramassé")
@@ -74,7 +74,7 @@ func _initialize() -> void:
 	game.add_item("fleches")
 	_check(game.ensure_gear() == 6 and game.ensure_gear() == 0, "pièces manquantes ajoutées une seule fois (%d)" % game.pops.size())
 	game.reset()
-	_check(not game.scores.has("peluches") and game.rating()[1] == 24, "la pince n'est pas notée")
+	_check(not game.scores.has("peluches") and game.rating()[1] == 30, "la pince n'est pas notée")
 	# Avec l'œuf d'or : l'étape cachée « couver » se joue, avant le combat.
 	game.reset()
 	_play(game, true)

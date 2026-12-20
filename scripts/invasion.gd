@@ -226,7 +226,6 @@ func play_hatch(egg: Sprite2D) -> void:
 	flash.queue_free()
 	barbu.frame = 3  # aussitôt à plat…
 	await _say([
-		["???", "Bzzz… bzzt… Démarrage du système…"],
 		["LE BARBU", "Salut ! Je suis le Barbu, né de l'Œuf d'or. Je viens défendre le méchoui avec toi !"],
 		["LE BARBU", "Mais… mes batteries sont à plat. Il me faut des câlins pour les recharger !"],
 		["TOI", "Des câlins ? Facile ! Viens par là, toi !"],

@@ -10,7 +10,8 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 5: await physics_frame
 	var main := current_scene
-	game.step_index = 2
+	while game.step()["id"] != "cochon":  # l'étape de la chasse au cochon
+		game.step_index += 1
 	game.step_changed.emit()
 	for i in 5: await physics_frame
 	var player: Node2D = main.get_node("Entities/Player")

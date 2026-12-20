@@ -13,6 +13,8 @@ var Stuffing: GDScript
 var Cutting: GDScript
 var TableSetting: GDScript
 var Claw: GDScript
+var StuffPig: GDScript
+var Quiz: GDScript
 var _errors := 0
 
 
@@ -31,7 +33,9 @@ func _run() -> void:
 	Cutting = load("res://scripts/minigames/cutting.gd")
 	TableSetting = load("res://scripts/minigames/table_setting.gd")
 	Claw = load("res://scripts/minigames/claw.gd")
-	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting, TableSetting, Claw]:
+	StuffPig = load("res://scripts/minigames/stuff_pig.gd")
+	Quiz = load("res://scripts/minigames/quiz.gd")
+	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting, TableSetting, Claw, StuffPig, Quiz]:
 		_check(script != null and script.can_instantiate(), "mini-jeu chargé : %s" % (script.resource_path if script else "?"))
 	# La scène principale (qui précharge tous les mini-jeux) doit se charger avec son script.
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
@@ -51,6 +55,8 @@ func _run() -> void:
 	_test_cutting()
 	_test_table()
 	_test_claw()
+	_test_stuff_pig()
+	_test_quiz()
 	print("Test mini-jeux : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
 
@@ -424,3 +430,79 @@ func _check(ok: bool, what: String) -> void:
 		printerr("ÉCHEC : ", what)
 	else:
 		print("  ok : ", what)
+
+
+## Fourrer le cochon (sur la table) : six cuillerées dans le ventre, puis six points de couture.
+func _test_stuff_pig() -> void:
+	_check(StuffPig.stars_for(0, 15.0) == 3 and StuffPig.stars_for(2, 30.0) == 2 and StuffPig.stars_for(5, 20.0) == 1
+			and StuffPig.stars_for(0, 60.0) == 1, "farcir : étoiles")
+	var game := _open(StuffPig)
+	game.press(Vector2(2, 2))
+	_check(game.spoon == null, "farcir : rien à prendre hors du saladier")
+	for i in StuffPig.SCOOPS:
+		game.press(game.bowl_center())
+		_check(game.spoon != null, "farcir : cuillerée %d prise" % (i + 1))
+		game.release(game.slit_center() + Vector2(4, 3))
+	_check(game.filled == StuffPig.SCOOPS and game.phase == "sew" and game.errors() == 0, "farcir : ventre rempli, on coud")
+	var points: Array = game.stitch_points()
+	game.press(points[3])
+	_check(game.misses == 1 and game.sewn == 0, "farcir : mauvais point de couture = erreur")
+	for p in points:
+		game.press(p)
+	_check(game.finished and game.stars == 3 and game.sewn == StuffPig.STITCHES, "farcir : cochon recousu, 3 étoiles (%d)" % game.stars)
+	game.free()
+	# Farce renversée à côté : une erreur ; reposée dans le saladier : rien.
+	game = _open(StuffPig)
+	game.press(game.bowl_center())
+	game.release(game.bowl_center() + Vector2(3, 0))
+	_check(game.spills.is_empty() and game.filled == 0, "farcir : cuillerée reposée dans le saladier")
+	game.press(game.bowl_center())
+	game.release(Vector2(game.size.x - 10, 20))
+	_check(game.spills.size() == 1 and game.filled == 0, "farcir : farce renversée sur la table")
+	game.free()
+
+
+## Le Noupi Quizz : trois manches, une bonne réponse = un point.
+func _test_quiz() -> void:
+	var g: Node = root.get_node("Game")
+	g.reset()
+	_check(Quiz.stars_for(13, 13) == 3 and Quiz.stars_for(9, 13) == 2 and Quiz.stars_for(4, 13) == 1, "quiz : étoiles")
+	for q in Quiz.CRISPY + Quiz.FINAL:
+		_check(q[1] != q[2] and q[1] != q[3] and q[2] != q[3], "quiz : trois réponses différentes (%s)" % q[0])
+	var game := _open(Quiz)
+	var total := 0
+	for r in Quiz.ROUNDS:
+		total += r["count"]
+	_check(game.questions.size() == total, "quiz : %d questions" % game.questions.size())
+	_check(not game.questions.any(func(q): return q["text"].contains("Barbu") or q["text"].contains("œuf")),
+			"quiz : pas de question sur l'œuf d'or sans l'avoir eu")
+	var rounds_seen := {}
+	var guard := 0
+	while not game.finished and guard < 2000:
+		guard += 1
+		if game.state == "question":
+			var q: Dictionary = game.current()
+			rounds_seen[q["round"]] = true
+			_check(q["answers"].size() == (2 if q["round"] == 1 else 3), "quiz : bon nombre de réponses")
+			_check(game._buttons.size() == q["answers"].size(), "quiz : un bouton par réponse")
+			game._buttons[q["correct"]].pressed.emit()
+		game.simulate(0.1)
+	_check(game.finished and game.score == total and game.stars == 3, "quiz : sans faute, 3 étoiles (%d/%d)" % [game.score, total])
+	_check(rounds_seen.size() == 3, "quiz : trois manches jouées")
+	game.free()
+	# Personne ne répond : le temps s'écoule à chaque question, 1 étoile.
+	game = _open(Quiz)
+	guard = 0
+	while not game.finished and guard < 5000:
+		guard += 1
+		game.simulate(0.1)
+	_check(game.finished and game.score == 0 and game.stars == 1, "quiz : temps écoulé partout, 1 étoile")
+	game.free()
+	# Avec l'œuf d'or et le Barbu : une question sur eux au Grand Final.
+	g.golden_egg = true
+	g.barbu = true
+	game = _open(Quiz)
+	_check(game.questions.any(func(q): return q["round"] == 2 and (q["text"].contains("Barbu") or q["text"].contains("œuf"))),
+			"quiz : question sur l'œuf d'or ou le Barbu au final")
+	game.free()
+	g.reset()
