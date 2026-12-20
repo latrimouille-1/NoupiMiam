@@ -9,7 +9,6 @@ const IngredientScene := preload("res://scenes/ingredient.tscn")
 const PigScene := preload("res://scenes/pig.tscn")
 const PIG_CELL := Vector2i(36, 20)
 const Plushies := preload("res://scripts/plushies.gd")
-const Claw := preload("res://scripts/minigames/claw.gd")
 const MINIGAMES := {
 	"dosage": preload("res://scripts/minigames/dosage.gd"),
 	"basting": preload("res://scripts/minigames/basting.gd"),
@@ -19,6 +18,7 @@ const MINIGAMES := {
 	"stuffing": preload("res://scripts/minigames/stuffing.gd"),
 	"cutting": preload("res://scripts/minigames/cutting.gd"),
 	"table_setting": preload("res://scripts/minigames/table_setting.gd"),
+	"claw": preload("res://scripts/minigames/claw.gd"),
 }
 
 var _near := {}  # stations où se trouve le joueur
@@ -58,7 +58,7 @@ func _ready() -> void:
 	vibration_button.pressed.connect(_on_vibration_toggled)
 
 	_add_version_label()
-	_add_end_buttons()
+	_add_end_collection()
 	dialogue_panel.hide()
 	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
 		$Entities/Player.global_position = Game.player_position
@@ -192,26 +192,6 @@ func _open_minigame(minigame_id: String) -> void:
 	_refresh_ui()
 
 
-## La pince à peluches, ouverte depuis l'écran de fin.
-func _open_claw() -> void:
-	if Game.tokens <= 0 or _minigame != null:
-		return
-	_minigame = Claw.new()
-	_minigame.done.connect(_on_claw_done)
-	$UI.add_child(_minigame)
-	$Entities/Player.set_frozen(true)
-	dialogue_panel.hide()
-	_refresh_ui()
-
-
-func _on_claw_done(_stars: int) -> void:
-	_minigame.queue_free()
-	_minigame = null
-	$Entities/Player.set_frozen(false)
-	_fill_end_panel()
-	_refresh_ui()
-
-
 ## Numéro de version, en petit sous les boutons du son et du vibreur.
 func _add_version_label() -> void:
 	var label := Label.new()
@@ -232,8 +212,8 @@ func _add_version_label() -> void:
 	$UI.add_child(label)
 
 
-## Écran de fin : la collection de peluches, et le bouton de la pince à côté de « Rejouer ».
-func _add_end_buttons() -> void:
+## Écran de fin : la collection de peluches, au-dessus de « Rejouer ».
+func _add_end_collection() -> void:
 	var box: VBoxContainer = $UI/End/Box
 	var collection := HBoxContainer.new()
 	collection.name = "Collection"
@@ -241,26 +221,15 @@ func _add_end_buttons() -> void:
 	collection.add_theme_constant_override("separation", 4)
 	box.add_child(collection)
 	box.move_child(collection, $UI/End/Box/Restart.get_index())
-	var row := HBoxContainer.new()
-	row.name = "Buttons"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
-	box.add_child(row)
-	var claw := Button.new()
-	claw.name = "Claw"
-	claw.focus_mode = Control.FOCUS_NONE
-	claw.add_theme_font_size_override("font_size", 11)
-	claw.custom_minimum_size = Vector2(96, 24)
-	claw.pressed.connect(_open_claw)
-	row.add_child(claw)
-	$UI/End/Box/Restart.reparent(row)
 
 
+## stars < 0 : mini-jeu quitté avant la fin (« Plus tard » à la pince) ; l'étape reste à faire.
 func _on_minigame_done(stars: int) -> void:
 	_minigame.queue_free()
 	_minigame = null
 	$Entities/Player.set_frozen(false)
-	Game.finish_minigame(stars)
+	if stars >= 0:
+		Game.finish_minigame(stars)
 	_refresh_ui()
 
 
@@ -279,7 +248,7 @@ func _fill_end_panel() -> void:
 	grid.add_theme_constant_override("v_separation", 1)
 	scores.add_child(grid)
 	for step in Recipe.STEPS:
-		if not step.has("minigame"):
+		if not step.has("rating"):
 			continue
 		var name_label := Label.new()
 		name_label.text = step["rating"]
@@ -305,9 +274,6 @@ func _fill_end_panel() -> void:
 		label.text = "x%d" % count
 		label.add_theme_font_size_override("font_size", 9)
 		collection.add_child(label)
-	var claw: Button = $UI/End/Box/Buttons/Claw
-	claw.text = "Pince à peluches (%d)" % Game.tokens if Game.tokens > 0 else "Plus de jetons"
-	claw.disabled = Game.tokens <= 0
 
 
 func _on_sound_toggled() -> void:

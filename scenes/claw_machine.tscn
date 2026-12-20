@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/claw_machine.png" id="1"]
+[ext_resource type="Script" path="res://scripts/station.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(14, 6)
+
+[sub_resource type="CircleShape2D" id="Zone"]
+radius = 18.0
+
+[node name="ClawMachine" type="StaticBody2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -11)
+texture = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -3)
+shape = SubResource("Body")
+
+[node name="Zone" type="Area2D" parent="."]
+script = ExtResource("2")
+station_id = "claw"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Zone"]
+position = Vector2(0, -4)
+shape = SubResource("Zone")

@@ -11,10 +11,15 @@ func _initialize() -> void:
 	var game: Node = root.get_node("Game")
 	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
 	game.reset()
-	var tokens_before: int = game.tokens
 	_check(not game.can_act("camp"), "pas d'action avant d'avoir les objets")
 	for step in Recipe.STEPS:
 		_check(game.step()["id"] == step["id"], "étape attendue : %s" % step["id"])
+		if step["id"] == "peluches":
+			_check(game.tokens == 6, "jetons reçus en arrivant à la pince : %d" % game.tokens)
+			var claw_index: int = Recipe.STEPS.find(step)
+			_check(Recipe.STEPS[claw_index + 1]["id"] == "deguster", "la pince juste avant de manger")
+		elif not game.is_done("table"):
+			_check(game.tokens == 0, "%s : pas encore de jetons" % step["id"])
 		var other := "chef" if step["station"] == "camp" else "camp"
 		for item in step.get("needs", {}):
 			for i in step["needs"][item]:
@@ -36,7 +41,7 @@ func _initialize() -> void:
 		_check(game.is_done(step["id"]), "%s : étape terminée" % step["id"])
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
-	_check(game.tokens == tokens_before + 6, "méchoui parfait : 6 jetons pour la pince (%d)" % (game.tokens - tokens_before))
+	_check(game.tokens == 6, "méchoui parfait : 6 jetons pour la pince (%d)" % game.tokens)
 	var rating: Array = game.rating()
 	_check(rating[0] == 24 and rating[1] == 24 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
 	_check(game.rating_title(7, 9) == "Délicieux !" and game.rating_title(3, 9) == "Correct", "appréciations")
@@ -66,6 +71,8 @@ func _initialize() -> void:
 			_check(Recipe.ITEMS.has(item), "objet utilisé connu : %s" % item)
 	game.reset()
 	_check(game.step_index == 0 and not game.is_done("broche"), "remise à zéro")
+	_check(game.tokens == 0, "remise à zéro : plus de jetons")
+	_check(not game.scores.has("peluches") and game.rating()[1] == 24, "la pince n'est pas notée")
 	print("Test recette : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
 

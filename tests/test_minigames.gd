@@ -358,6 +358,15 @@ func _test_claw() -> void:
 	_claw_until_aim(game)
 	_check(game.last_result == "miss" and game.finished and g.tokens == 0, "pince : ratée, plus de jetons, fin")
 	game.free()
+	# « Plus tard » : on quitte sans finir l'étape (-1), les jetons restent.
+	g.tokens = 2
+	game = _open(Claw)
+	var result := []
+	game.done.connect(func(s: int) -> void: result.append(s))
+	game._on_later()
+	_check(result == [-1] and g.tokens == 2, "pince : « Plus tard » garde les jetons")
+	game.free()
+	g.tokens = 0
 	# Sans jeton, la pince ne descend pas.
 	game = _open(Claw)
 	game.drop()

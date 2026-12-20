@@ -5,7 +5,7 @@ extends Node2D
 ## - ce qui part au feu de camp (cochon, farce, marinade) quitte la table une fois l'étape finie ;
 ## - enfin, la table est mise (assiettes, couverts, verres) avec le plat du méchoui,
 ##   qui se vide à chaque « Déguster » ;
-## - une fois le méchoui mangé, les peluches gagnées à la pince s'assoient sur la table.
+## - les peluches gagnées à la pince s'assoient sur la table pour le repas.
 
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
@@ -48,10 +48,10 @@ func refresh() -> void:
 	_place_plushies()
 
 
-## Une peluche de chaque sorte gagnée, assise sur la table (entre les deux couverts).
+## Une peluche de chaque sorte gagnée, assise sur la table (entre les deux couverts, derrière le plat).
 func _place_plushies() -> void:
 	var owned: Array = []
-	if Game.is_finished():
+	if Game.is_done("peluches"):
 		owned = Plushies.ORDER.filter(func(id: String) -> bool: return Game.plushies.get(id, 0) > 0)
 	for id in _plush_sprites.keys():
 		if id not in owned:
@@ -66,11 +66,12 @@ func _place_plushies() -> void:
 			sprite.offset = Vector2(0, -10)
 			sprite.scale = Vector2.ONE * 0.6
 			add_child(sprite)
+			move_child(sprite, items.get_index())  # derrière le plat et les couverts
 			_plush_sprites[id] = sprite
 			if _ready_done:
 				sprite.create_tween().tween_property(sprite, "scale", Vector2.ONE * 0.6, 0.3).from(Vector2.ZERO) \
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		sprite.position = TOP_LEFT + Vector2(28.0 + (i - (owned.size() - 1) / 2.0) * 9.0, 10.0)
+		sprite.position = TOP_LEFT + Vector2(28.0 + (i - (owned.size() - 1) / 2.0) * 10.0, 7.0)
 
 
 ## Pose les objets sur la table, sur deux rangées : ce qui arrive saute en place,

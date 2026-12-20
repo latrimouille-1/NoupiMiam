@@ -10,6 +10,7 @@ signal plushies_changed  ## une peluche gagnée à la pince
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
 const SAVE_VERSION := 1
+const TOKENS_STEP := "peluches"  ## en arrivant à cette étape, on reçoit des jetons
 
 var save_path := "user://save.json"  # modifiable par les tests
 var inventory: Array[String] = []  # objets portés par le joueur
@@ -21,9 +22,8 @@ var player_position = null         # Vector2 sauvegardé, ou null pour la positi
 var scores := {}                   # étoiles gagnées à chaque mini-jeu : id d'étape -> 1 à 3
 var sound_on := true
 var vibration_on := true
-# Gardés d'une partie à l'autre (« Rejouer » ne les efface pas) :
-var tokens := 0                    # jetons pour la pince à peluches
-var plushies := {}                 # peluches gagnées : id -> nombre
+var tokens := 0                    # jetons pour la pince à peluches (gagnés avec les étoiles)
+var plushies := {}                 # peluches gagnées : id -> nombre, gardées d'une partie à l'autre
 
 
 func _ready() -> void:
@@ -85,8 +85,6 @@ func load_game() -> bool:
 	sound_on = data.get("sound_on", true)
 	vibration_on = data.get("vibration_on", true)
 	tokens = int(data.get("tokens", 0))
-	if not data.has("tokens") and is_finished():  # partie finie avant l'arrivée de la pince
-		tokens = Plushies.tokens_for(rating()[0])
 	plushies = {}
 	var saved_plushies: Dictionary = data.get("plushies", {})
 	for id in saved_plushies:
@@ -117,6 +115,7 @@ func reset() -> void:
 	gestures = 0
 	picked.clear()
 	scores = {}
+	tokens = 0  # les peluches, elles, restent
 	player_position = null  # « Rejouer » : retour à la position de départ
 	save_game(false)
 	inventory_changed.emit()
@@ -194,11 +193,12 @@ func gestures_needed() -> int:
 	return step().get("gestures", 0)
 
 
-## Fin du mini-jeu de l'étape en cours : on note les étoiles et l'étape se termine.
+## Fin du mini-jeu de l'étape en cours : on note les étoiles (s'il est noté) et l'étape se termine.
 func finish_minigame(stars: int) -> void:
 	if is_finished() or not step().has("minigame"):
 		return
-	scores[step()["id"]] = clampi(stars, 1, 3)
+	if step().has("rating"):
+		scores[step()["id"]] = clampi(stars, 1, 3)
 	act()
 
 
@@ -207,7 +207,7 @@ func rating() -> Array:
 	var total := 0
 	var best := 0
 	for s in Recipe.STEPS:
-		if s.has("minigame"):
+		if s.has("rating"):
 			best += 3
 			total += scores.get(s["id"], 0)
 	return [total, best, rating_title(total, best)]
@@ -266,7 +266,7 @@ func _check_complete() -> void:
 	delivered = {}
 	gestures = 0
 	picked.clear()
-	if is_finished():  # méchoui réussi : des jetons pour la pince à peluches
+	if step().get("id", "") == TOKENS_STEP:  # les étoiles gagnées deviennent des jetons
 		tokens += Plushies.tokens_for(rating()[0])
 	save_game()
 	step_changed.emit()

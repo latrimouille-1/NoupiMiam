@@ -1,11 +1,12 @@
 extends RefCounted
 ## Données du jeu : les objets à ramasser et les étapes du méchoui de cochon de lait.
 ##
-## Chaque étape se fait à une « station » (le chef, le feu de camp ou la table) :
+## Chaque étape se fait à une « station » (le chef, le feu de camp, la table ou la pince à peluches) :
 ## - needs    : objets à y apporter (objet -> quantité) ;
 ## - gestures : nombre d'appuis sur le bouton d'action une fois les objets apportés ;
 ## - minigame : à la place des appuis, le bouton d'action lance ce mini-jeu
-##              (scripts/minigames/<minigame>.gd), noté de 1 à 3 étoiles ;
+##              (scripts/minigames/<minigame>.gd) ;
+## - rating   : nom du mini-jeu sur l'écran de fin, s'il est noté de 1 à 3 étoiles ;
 ## - spawns   : objets qui apparaissent dans le pré au début de l'étape (case de la grille) ;
 ## - pig      : fait apparaître le cochon de lait à attraper ;
 ## - sound    : son joué à chaque geste (fichier assets/sounds/<sound>.wav) ;
@@ -168,6 +169,17 @@ const STEPS := [
 		"chef": "Chef : Le méchoui est découpé ! Avant de manger, il faut mettre la table, juste à côté de moi. Deux couverts : un pour toi, un pour moi.",
 		"act": "Assiette au milieu, fourchette à gauche, couteau à droite, verre en haut à droite !",
 		"done": "La table est mise ! Le méchoui est servi.",
+	},
+	{
+		"id": "peluches",
+		"title": "Gagner des peluches",
+		"goal": "joue tes jetons à la pince à peluches, à côté du chef.",
+		"station": "claw",
+		"minigame": "claw",
+		"action": "Jouer",
+		"chef": "Chef : Bravo, la table est mise ! Le méchoui doit reposer un peu. Tes étoiles t'ont rapporté des jetons : va les jouer à la pince à peluches, juste à côté de moi. Garde bien les peluches gagnées, elles serviront pour la suite !",
+		"act": "Lâche la pince pile au-dessus d'une peluche !",
+		"done": "Chef : Quelles belles peluches ! Maintenant, à table !",
 	},
 	{
 		"id": "deguster",

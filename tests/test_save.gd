@@ -62,7 +62,7 @@ func _run() -> void:
 	game.step_index = 0
 	_check(game.load_game() and game.is_finished(), "partie terminée retrouvée")
 
-	# Jetons et peluches : sauvegardés, et gardés par « Rejouer ».
+	# Jetons et peluches : sauvegardés ; « Rejouer » garde les peluches mais pas les jetons.
 	game.tokens = 2
 	game.plushies = {}
 	game.add_plushie("panda")
@@ -73,18 +73,9 @@ func _run() -> void:
 			"jetons et peluches retrouvés : %d, %s" % [game.tokens, game.plushies])
 	_check(game.use_token() and game.tokens == 1, "un jeton utilisé")
 	game.reset()
-	_check(game.tokens == 1 and game.plushies.get("panda") == 2, "« Rejouer » garde jetons et peluches")
-	# Partie finie avant la pince (sauvegarde sans jetons) : les jetons du méchoui sont donnés.
-	game.step_index = Recipe.STEPS.size()
-	game.scores = {"broche": 3, "feu": 3}
+	_check(game.tokens == 0 and game.plushies.get("panda") == 2, "« Rejouer » garde les peluches")
+	game.plushies = {}
 	game.save_game(false)
-	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE))
-	old.erase("tokens")
-	old.erase("plushies")
-	file = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
-	file.store_string(JSON.stringify(old))
-	file = null
-	_check(game.load_game() and game.tokens == 3 and game.plushies.is_empty(), "ancienne partie finie : %d jetons" % game.tokens)
 
 	DirAccess.remove_absolute(TEST_SAVE)
 	print("Test sauvegarde : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))

@@ -1,10 +1,12 @@
 extends MiniGame
-## Mini-jeu « Pince à peluches », débloqué par un méchoui réussi : chaque jeton permet un essai.
+## Mini-jeu « Pince à peluches », avant de manger : les étoiles des mini-jeux ont rapporté
+## des jetons (Game.tokens), et chaque jeton permet un essai.
 ## La pince va et vient au-dessus des peluches ; on la lâche au bon moment.
 ## - pile au-dessus d'une peluche : elle l'attrape et la dépose dans la sortie (gagnée !) ;
 ## - un peu à côté : elle l'attrape, mais la peluche glisse en remontant ;
 ## - trop loin : la pince se referme sur du vide.
-## Pas d'étoiles : les peluches gagnées vont dans la collection (Game.plushies).
+## Pas d'étoiles : les peluches gagnées vont dans la collection (Game.plushies), pour la suite du jeu.
+## « Plus tard » ferme le mini-jeu sans finir l'étape (done renvoie -1).
 
 const Plushies := preload("res://scripts/plushies.gd")
 const MACHINE_SIZE := Vector2(240, 156)
@@ -45,7 +47,7 @@ var _later_button: Button
 
 func _ready() -> void:
 	super()
-	setup("Pince à peluches", "Touche « Lâcher » quand la pince est juste au-dessus d'une peluche !")
+	setup("Pince à peluches", "Lâche la pince pile au-dessus d'une peluche !")
 	for id in Plushies.ORDER:
 		_textures[id] = Plushies.texture(id)
 	for i in SLOTS:
@@ -119,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_later() -> void:
 	if state == State.AIM:
-		done.emit(0)  # les jetons restants sont gardés pour plus tard
+		done.emit(-1)  # on revient plus tard : les jetons restants sont gardés
 
 
 func _process(delta: float) -> void:
@@ -220,10 +222,10 @@ func _end_try() -> void:
 	state = State.OVER
 	var message := "Plus de jetons ! "
 	if won.is_empty():
-		message += "Pas de peluche cette fois… Prépare un autre méchoui pour regagner des jetons."
+		message += "Pas de peluche cette fois… Tu retenteras ta chance au prochain méchoui. À table !"
 	else:
 		var names := won.map(func(id: String) -> String: return Plushies.plush_name(id))
-		message += "Tu as gagné : %s." % ", ".join(names)
+		message += "Tu as gagné : %s. À table !" % ", ".join(names)
 	finish(3 if not won.is_empty() else 1, message, false)
 
 
