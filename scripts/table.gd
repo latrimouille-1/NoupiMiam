@@ -4,9 +4,11 @@ extends Node2D
 ## - après un mini-jeu de préparation, les ingrédients disparaissent et le saladier préparé apparaît ;
 ## - ce qui part au feu de camp (cochon, farce, marinade) quitte la table une fois l'étape finie ;
 ## - enfin, la table est mise (assiettes, couverts, verres) avec le plat du méchoui,
-##   qui se vide à chaque « Déguster ».
+##   qui se vide à chaque « Déguster » ;
+## - une fois le méchoui mangé, les peluches gagnées à la pince s'assoient sur la table.
 
 const Recipe := preload("res://scripts/recipe.gd")
+const Plushies := preload("res://scripts/plushies.gd")
 const EAT_STEP := "deguster"
 const TOP_LEFT := Vector2(-28, -24)  ## coin haut-gauche du sprite de la table (56x24)
 const BACK_ROW := 8.0                ## hauteur des deux rangées sur le plateau (pixels du sprite)
@@ -17,6 +19,7 @@ const BIG_ITEMS := ["cochon", "marinade", "farce"]
 
 var _sprites := {}  # clé (étape:objet:n) -> Sprite2D posé sur la table
 var _ready_done := false
+var _plush_sprites := {}  # id de peluche -> Sprite2D
 
 @onready var setting: Sprite2D = $Setting
 @onready var dish: Sprite2D = $Dish
@@ -27,6 +30,7 @@ func _ready() -> void:
 	Game.step_changed.connect(_on_step_changed)
 	Game.progress_changed.connect(refresh)
 	Game.inventory_changed.connect(refresh)  # un dépôt au chef change ce qui est sur la table
+	Game.plushies_changed.connect(refresh)
 	refresh()
 	_ready_done = true
 
@@ -41,6 +45,32 @@ func refresh() -> void:
 		eaten = float(Game.gestures) / Game.gestures_needed()
 	dish.scale = Vector2.ONE * lerpf(1.0, 0.6, eaten)
 	_place_items(Recipe.table_items(Game.step_index, Game.delivered))
+	_place_plushies()
+
+
+## Une peluche de chaque sorte gagnée, assise sur la table (entre les deux couverts).
+func _place_plushies() -> void:
+	var owned: Array = []
+	if Game.is_finished():
+		owned = Plushies.ORDER.filter(func(id: String) -> bool: return Game.plushies.get(id, 0) > 0)
+	for id in _plush_sprites.keys():
+		if id not in owned:
+			_plush_sprites[id].queue_free()
+			_plush_sprites.erase(id)
+	for i in owned.size():
+		var id: String = owned[i]
+		var sprite: Sprite2D = _plush_sprites.get(id)
+		if sprite == null:
+			sprite = Sprite2D.new()
+			sprite.texture = Plushies.texture(id)
+			sprite.offset = Vector2(0, -10)
+			sprite.scale = Vector2.ONE * 0.6
+			add_child(sprite)
+			_plush_sprites[id] = sprite
+			if _ready_done:
+				sprite.create_tween().tween_property(sprite, "scale", Vector2.ONE * 0.6, 0.3).from(Vector2.ZERO) \
+						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		sprite.position = TOP_LEFT + Vector2(28.0 + (i - (owned.size() - 1) / 2.0) * 9.0, 10.0)
 
 
 ## Pose les objets sur la table, sur deux rangées : ce qui arrive saute en place,

@@ -8,6 +8,8 @@ const TreeScene := preload("res://scenes/tree.tscn")
 const IngredientScene := preload("res://scenes/ingredient.tscn")
 const PigScene := preload("res://scenes/pig.tscn")
 const PIG_CELL := Vector2i(36, 20)
+const Plushies := preload("res://scripts/plushies.gd")
+const Claw := preload("res://scripts/minigames/claw.gd")
 const MINIGAMES := {
 	"dosage": preload("res://scripts/minigames/dosage.gd"),
 	"basting": preload("res://scripts/minigames/basting.gd"),
@@ -55,6 +57,8 @@ func _ready() -> void:
 	sound_button.pressed.connect(_on_sound_toggled)
 	vibration_button.pressed.connect(_on_vibration_toggled)
 
+	_add_version_label()
+	_add_end_buttons()
 	dialogue_panel.hide()
 	if Game.player_position != null:  # partie sauvegardée : on reprend au même endroit
 		$Entities/Player.global_position = Game.player_position
@@ -188,6 +192,70 @@ func _open_minigame(minigame_id: String) -> void:
 	_refresh_ui()
 
 
+## La pince à peluches, ouverte depuis l'écran de fin.
+func _open_claw() -> void:
+	if Game.tokens <= 0 or _minigame != null:
+		return
+	_minigame = Claw.new()
+	_minigame.done.connect(_on_claw_done)
+	$UI.add_child(_minigame)
+	$Entities/Player.set_frozen(true)
+	dialogue_panel.hide()
+	_refresh_ui()
+
+
+func _on_claw_done(_stars: int) -> void:
+	_minigame.queue_free()
+	_minigame = null
+	$Entities/Player.set_frozen(false)
+	_fill_end_panel()
+	_refresh_ui()
+
+
+## Numéro de version, en petit sous les boutons du son et du vibreur.
+func _add_version_label() -> void:
+	var label := Label.new()
+	label.name = "Version"
+	label.text = "v%s" % ProjectSettings.get_setting("application/config/version", "?")
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.modulate = Color(1, 1, 1, 0.75)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.anchor_left = 1.0
+	label.anchor_right = 1.0
+	label.offset_left = -62.0
+	label.offset_right = -7.0
+	label.offset_top = 44.0
+	label.offset_bottom = 56.0
+	$UI.add_child(label)
+
+
+## Écran de fin : la collection de peluches, et le bouton de la pince à côté de « Rejouer ».
+func _add_end_buttons() -> void:
+	var box: VBoxContainer = $UI/End/Box
+	var collection := HBoxContainer.new()
+	collection.name = "Collection"
+	collection.alignment = BoxContainer.ALIGNMENT_CENTER
+	collection.add_theme_constant_override("separation", 4)
+	box.add_child(collection)
+	box.move_child(collection, $UI/End/Box/Restart.get_index())
+	var row := HBoxContainer.new()
+	row.name = "Buttons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+	var claw := Button.new()
+	claw.name = "Claw"
+	claw.focus_mode = Control.FOCUS_NONE
+	claw.add_theme_font_size_override("font_size", 11)
+	claw.custom_minimum_size = Vector2(96, 24)
+	claw.pressed.connect(_open_claw)
+	row.add_child(claw)
+	$UI/End/Box/Restart.reparent(row)
+
+
 func _on_minigame_done(stars: int) -> void:
 	_minigame.queue_free()
 	_minigame = null
@@ -219,6 +287,27 @@ func _fill_end_panel() -> void:
 		name_label.custom_minimum_size = Vector2(62, 0)
 		grid.add_child(name_label)
 		grid.add_child(MiniGame.star_row(Game.scores.get(step["id"], 0), 3, 1))
+	# Les peluches gagnées à la pince.
+	var collection: HBoxContainer = $UI/End/Box/Collection
+	for child in collection.get_children():
+		child.queue_free()
+	for id in Plushies.ORDER:
+		var count: int = Game.plushies.get(id, 0)
+		if count <= 0:
+			continue
+		var icon := TextureRect.new()
+		icon.texture = Plushies.texture(id)
+		icon.custom_minimum_size = Vector2(20, 20)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		collection.add_child(icon)
+		var label := Label.new()
+		label.text = "x%d" % count
+		label.add_theme_font_size_override("font_size", 9)
+		collection.add_child(label)
+	var claw: Button = $UI/End/Box/Buttons/Claw
+	claw.text = "Pince à peluches (%d)" % Game.tokens if Game.tokens > 0 else "Plus de jetons"
+	claw.disabled = Game.tokens <= 0
 
 
 func _on_sound_toggled() -> void:
@@ -278,6 +367,6 @@ func _refresh_ui() -> void:
 		progress_bar.value = Game.gestures
 	if Game.is_finished() and not end_panel.visible:
 		_fill_end_panel()
-	end_panel.visible = Game.is_finished()
+	end_panel.visible = Game.is_finished() and _minigame == null
 	sound_button.text = "Son : oui" if Game.sound_on else "Son : non"
 	vibration_button.text = "Vibreur : oui" if Game.vibration_on else "Vibreur : non"

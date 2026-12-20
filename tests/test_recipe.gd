@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var game: Node = root.get_node("Game")
 	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
 	game.reset()
+	var tokens_before: int = game.tokens
 	_check(not game.can_act("camp"), "pas d'action avant d'avoir les objets")
 	for step in Recipe.STEPS:
 		_check(game.step()["id"] == step["id"], "étape attendue : %s" % step["id"])
@@ -35,6 +36,7 @@ func _initialize() -> void:
 		_check(game.is_done(step["id"]), "%s : étape terminée" % step["id"])
 		_check(game.inventory.is_empty(), "%s : sac vide après l'étape" % step["id"])
 	_check(game.is_finished(), "recette terminée")
+	_check(game.tokens == tokens_before + 6, "méchoui parfait : 6 jetons pour la pince (%d)" % (game.tokens - tokens_before))
 	var rating: Array = game.rating()
 	_check(rating[0] == 24 and rating[1] == 24 and rating[2] == "Digne d'un grand chef !", "note parfaite : %s" % [rating])
 	_check(game.rating_title(7, 9) == "Délicieux !" and game.rating_title(3, 9) == "Correct", "appréciations")

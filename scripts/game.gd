@@ -5,8 +5,10 @@ extends Node
 signal inventory_changed
 signal step_changed      ## une étape vient d'être terminée (ou la partie recommence)
 signal progress_changed  ## un objet apporté ou un geste fait dans l'étape en cours
+signal plushies_changed  ## une peluche gagnée à la pince
 
 const Recipe := preload("res://scripts/recipe.gd")
+const Plushies := preload("res://scripts/plushies.gd")
 const SAVE_VERSION := 1
 
 var save_path := "user://save.json"  # modifiable par les tests
@@ -19,6 +21,9 @@ var player_position = null         # Vector2 sauvegardé, ou null pour la positi
 var scores := {}                   # étoiles gagnées à chaque mini-jeu : id d'étape -> 1 à 3
 var sound_on := true
 var vibration_on := true
+# Gardés d'une partie à l'autre (« Rejouer » ne les efface pas) :
+var tokens := 0                    # jetons pour la pince à peluches
+var plushies := {}                 # peluches gagnées : id -> nombre
 
 
 func _ready() -> void:
@@ -45,6 +50,8 @@ func save_game(track_player := true) -> void:
 		"player": [player_position.x, player_position.y] if player_position != null else null,
 		"sound_on": sound_on,
 		"vibration_on": vibration_on,
+		"tokens": tokens,
+		"plushies": plushies,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
@@ -77,6 +84,14 @@ func load_game() -> bool:
 	player_position = Vector2(data["player"][0], data["player"][1]) if data["player"] != null else null
 	sound_on = data.get("sound_on", true)
 	vibration_on = data.get("vibration_on", true)
+	tokens = int(data.get("tokens", 0))
+	if not data.has("tokens") and is_finished():  # partie finie avant l'arrivée de la pince
+		tokens = Plushies.tokens_for(rating()[0])
+	plushies = {}
+	var saved_plushies: Dictionary = data.get("plushies", {})
+	for id in saved_plushies:
+		if Plushies.PLUSHIES.has(id):
+			plushies[id] = int(saved_plushies[id])
 	return true
 
 
@@ -251,5 +266,24 @@ func _check_complete() -> void:
 	delivered = {}
 	gestures = 0
 	picked.clear()
+	if is_finished():  # méchoui réussi : des jetons pour la pince à peluches
+		tokens += Plushies.tokens_for(rating()[0])
 	save_game()
 	step_changed.emit()
+
+
+# --- Pince à peluches ------------------------------------------------------
+
+## Utilise un jeton. Renvoie false s'il n'y en a plus.
+func use_token() -> bool:
+	if tokens <= 0:
+		return false
+	tokens -= 1
+	save_game()
+	return true
+
+
+func add_plushie(id: String) -> void:
+	plushies[id] = plushies.get(id, 0) + 1
+	save_game()
+	plushies_changed.emit()

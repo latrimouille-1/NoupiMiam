@@ -12,6 +12,7 @@ var Fire: GDScript
 var Stuffing: GDScript
 var Cutting: GDScript
 var TableSetting: GDScript
+var Claw: GDScript
 var _errors := 0
 
 
@@ -29,7 +30,8 @@ func _run() -> void:
 	Stuffing = load("res://scripts/minigames/stuffing.gd")
 	Cutting = load("res://scripts/minigames/cutting.gd")
 	TableSetting = load("res://scripts/minigames/table_setting.gd")
-	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting, TableSetting]:
+	Claw = load("res://scripts/minigames/claw.gd")
+	for script in [Dosage, Basting, Cooking, Tripods, Fire, Stuffing, Cutting, TableSetting, Claw]:
 		_check(script != null and script.can_instantiate(), "mini-jeu chargé : %s" % (script.resource_path if script else "?"))
 	# La scène principale (qui précharge tous les mini-jeux) doit se charger avec son script.
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
@@ -48,6 +50,7 @@ func _run() -> void:
 	_test_stuffing()
 	_test_cutting()
 	_test_table()
+	_test_claw()
 	print("Test mini-jeux : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
 
@@ -318,6 +321,55 @@ func _test_table() -> void:
 	game.free()
 	# Beaucoup d'erreurs : 1 étoile.
 	_check(TableSetting.stars_for(16, 0) == 3 and TableSetting.stars_for(16, 3) == 2 and TableSetting.stars_for(8, 3) == 1, "table : étoiles")
+
+
+## Fait tourner la pince jusqu'à la fin de l'essai en cours (retour en visée ou fin de partie).
+func _claw_until_aim(game: Control) -> void:
+	for i in 400:
+		game.simulate(0.05)
+		if game.state == game.State.AIM or game.finished:
+			return
+
+
+func _test_claw() -> void:
+	var g: Node = root.get_node("Game")
+	g.plushies = {}
+	_check(Claw.grab_result(3.0) == "catch" and Claw.grab_result(8.0) == "slip" and Claw.grab_result(20.0) == "miss",
+			"pince : attrapée / glisse / ratée")
+	# Pile au-dessus : la peluche est gagnée, une nouvelle prend sa place.
+	g.tokens = 3
+	var game := _open(Claw)
+	var target: Dictionary = game.prizes[2]
+	game.claw_x = target["x"] + 1.0
+	game.drop()
+	_check(g.tokens == 2 and game.last_result == "catch", "pince : un jeton par essai")
+	_claw_until_aim(game)
+	_check(game.won == [target["id"]] and g.plushies.get(target["id"]) == 1, "pince : peluche gagnée (%s)" % [game.won])
+	_check(game.prizes.size() == Claw.SLOTS, "pince : une nouvelle peluche dans la vitrine")
+	# Un peu à côté : elle glisse et retombe dans la vitrine.
+	var prize: Dictionary = game.prizes[0]
+	game.claw_x = prize["x"] + 8.0
+	game.drop()
+	_claw_until_aim(game)
+	_check(game.last_result == "slip" and game.won.size() == 1 and game.prizes.size() == Claw.SLOTS, "pince : la peluche glisse")
+	# Trop loin (au-dessus de la sortie) : ratée, et plus de jetons : fin.
+	game.claw_x = Claw.CHUTE_WIDTH / 2.0
+	game.drop()
+	_claw_until_aim(game)
+	_check(game.last_result == "miss" and game.finished and g.tokens == 0, "pince : ratée, plus de jetons, fin")
+	game.free()
+	# Sans jeton, la pince ne descend pas.
+	game = _open(Claw)
+	game.drop()
+	_check(game.state == game.State.AIM, "pince : rien sans jeton")
+	# La pince va et vient sans sortir de la vitrine.
+	for i in 200:
+		game.simulate(0.05)
+		if game.claw_x < game.claw_min() - 0.01 or game.claw_x > game.claw_max() + 0.01:
+			break
+	_check(game.claw_x >= game.claw_min() - 0.01 and game.claw_x <= game.claw_max() + 0.01, "pince : reste dans la vitrine")
+	game.free()
+	g.plushies = {}
 
 
 func _check(ok: bool, what: String) -> void:

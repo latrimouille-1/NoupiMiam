@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.8)
+## Version actuelle (v0.9)
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : flèches du clavier, ou garder le doigt appuyé à l'endroit où aller.
 - Bouton d'action (ou Espace / Entrée) pour les gestes : construire, allumer, fouetter, tourner la broche...
@@ -13,6 +13,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   Bouton « Son : oui / non » en haut à droite.
 - Vibrations courtes avec les effets sonores (téléphone seulement), réglées dans `Sfx.HAPTICS`.
   Bouton « Vibreur : oui / non » sous celui du son.
+- Le numéro de version s'affiche en haut à droite, sous les boutons du son et du vibreur.
 - La table du chef : le cochon, les pots d'épices et les ingrédients qu'on lui apporte y sont posés ;
   une fois la marinade ou la farce préparée, les ingrédients disparaissent et le saladier apparaît.
   Le cochon et la farce partent au feu quand on fourre le cochon, la marinade quand on l'a badigeonné.
@@ -42,6 +43,11 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       Le méchoui quitte la broche et arrive dans un plat sur la table.
   11. Déguster à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
+- Après le méchoui : la **pince à peluches**. Un méchoui réussi donne des jetons (2, plus 1 toutes les 6 étoiles,
+  donc 6 pour un sans-faute). La pince va et vient : on la lâche pile au-dessus d'une peluche pour l'attraper
+  (un peu à côté, elle glisse en remontant). Trois peluches à collectionner, d'après de vraies peluches :
+  le Panda, le Vieux nounours et l'Ourson en pyjama. Elles s'affichent sur l'écran de fin et s'assoient sur
+  la table. Jetons et peluches sont sauvegardés et gardés quand on rejoue ; « Plus tard » garde les jetons.
 
 ## Structure
 - `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.
@@ -51,7 +57,8 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
-  `cooking.gd`, `cutting.gd` et `table_setting.gd` en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
+  `cooking.gd`, `cutting.gd`, `table_setting.gd` et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
+- `scripts/plushies.gd` : les peluches à gagner et le nombre de jetons donnés par un méchoui.
 - `scripts/station.gd` : zone d'interaction (le chef, le feu de camp, la table).
 - `scripts/table.gd` : la table. Ce qu'on apporte au chef y est posé ; après la marinade et la farce, les ingrédients
   laissent place au saladier préparé (`product` dans la recette) ; ce qui part au feu quitte la table (`uses`).

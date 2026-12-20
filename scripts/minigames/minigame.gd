@@ -90,7 +90,8 @@ func _draw_game() -> void:
 
 
 ## Fin du mini-jeu : affiche le résultat ; « Continuer » envoie le signal done.
-func finish(result_stars: int, message: String) -> void:
+## show_stars : false pour un mini-jeu sans note (la pince à peluches).
+func finish(result_stars: int, message: String, show_stars := true) -> void:
 	if finished:
 		return
 	finished = true
@@ -125,7 +126,8 @@ func finish(result_stars: int, message: String) -> void:
 	text.custom_minimum_size = Vector2(200, 0)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
-	box.add_child(star_row(stars, 3))
+	if show_stars:
+		box.add_child(star_row(stars, 3))
 
 	var next := Button.new()
 	next.text = "Continuer"
