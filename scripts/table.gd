@@ -5,7 +5,8 @@ extends Node2D
 ## - ce qui part au feu de camp (cochon, farce, marinade) quitte la table une fois l'étape finie ;
 ## - enfin, la table est mise (assiettes, couverts, verres) avec le plat du méchoui,
 ##   qui se vide à chaque « Déguster » ;
-## - les peluches gagnées à la pince s'assoient sur la table pour le repas.
+## - les peluches gagnées à la pince s'assoient sur la table pour le repas ;
+## - le Barbu (né de l'œuf d'or) reste après le combat et s'attable : il mange le méchoui avec l'héroïne.
 
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
@@ -20,6 +21,8 @@ const BIG_ITEMS := ["cochon", "marinade", "farce"]
 var _sprites := {}  # clé (étape:objet:n) -> Sprite2D posé sur la table
 var _ready_done := false
 var _plush_sprites := {}  # id de peluche -> Sprite2D
+var barbu: Sprite2D       # le Barbu attablé, derrière le couvert de droite
+var _barbu_bites := 0
 
 @onready var setting: Sprite2D = $Setting
 @onready var dish: Sprite2D = $Dish
@@ -27,6 +30,13 @@ var _plush_sprites := {}  # id de peluche -> Sprite2D
 
 
 func _ready() -> void:
+	barbu = Sprite2D.new()
+	barbu.texture = preload("res://assets/sprites/barbu.png")
+	barbu.hframes = 4
+	barbu.offset = Vector2(0, -8)
+	barbu.position = Vector2(21, -19)
+	add_child(barbu)
+	move_child(barbu, 0)  # derrière la table : on ne voit que le haut, il est assis
 	Game.step_changed.connect(_on_step_changed)
 	Game.progress_changed.connect(refresh)
 	Game.inventory_changed.connect(refresh)  # un dépôt au chef change ce qui est sur la table
@@ -46,6 +56,43 @@ func refresh() -> void:
 	dish.scale = Vector2.ONE * lerpf(1.0, 0.6, eaten)
 	_place_items(Recipe.table_items(Game.step_index, Game.delivered))
 	_place_plushies()
+	_place_barbu()
+
+
+## Le Barbu s'attable une fois les pigeons vaincus, et prend une bouchée à chaque « Déguster ».
+func _place_barbu() -> void:
+	var seated := Game.barbu and Game.is_done("defense")
+	if seated and not barbu.visible and _ready_done:
+		barbu.create_tween().tween_property(barbu, "scale", Vector2.ONE, 0.35).from(Vector2.ZERO) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	barbu.visible = seated
+	barbu.frame = 2 if Game.is_finished() else 0  # repu : bras écartés
+	var bites: int = Game.gestures if Game.step().get("id", "") == EAT_STEP else 0
+	if seated and _ready_done and bites > _barbu_bites:
+		_bite()
+	_barbu_bites = bites
+
+
+## Une bouchée : il se penche sur le plat, mâche, et « Miam ! » s'envole au-dessus de son chapeau.
+func _bite() -> void:
+	var tween := barbu.create_tween()
+	tween.tween_property(barbu, "position:y", -16.0, 0.08)
+	tween.tween_property(barbu, "position:y", -19.0, 0.12)
+	for k in 3:  # il mâche
+		tween.tween_property(barbu, "scale", Vector2(1.1, 0.9), 0.07)
+		tween.tween_property(barbu, "scale", Vector2.ONE, 0.07)
+	var label := Label.new()
+	label.text = "Miam !"
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.position = barbu.position + Vector2(-12, -34)
+	label.z_index = 5
+	add_child(label)
+	var float_up := label.create_tween().set_parallel()
+	float_up.tween_property(label, "position:y", label.position.y - 10.0, 0.9)
+	float_up.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.3)
+	float_up.chain().tween_callback(label.queue_free)
 
 
 ## Une peluche de chaque sorte gagnée, assise sur la table (entre les deux couverts, derrière le plat).

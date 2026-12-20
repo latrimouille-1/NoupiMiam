@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_egg_and_barbu()
 	_test_dialogue()
 	await _test_main_scene()
+	await _test_barbu_at_table()
 	print("Test combat : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
 
@@ -245,6 +246,32 @@ func _test_main_scene() -> void:
 		await process_frame
 	_check(main._in_cutscene and main.get_node("UI").get_children().any(func(c): return c.get_script() == load("res://scripts/game_over.gd")),
 			"défaite : écran de fin dramatique")
+	game.reset()
+
+
+## Après le combat, le Barbu (s'il est né) reste et mange le méchoui à table avec l'héroïne.
+func _test_barbu_at_table() -> void:
+	var game: Node = root.get_node("Game")
+	for with_barbu in [false, true]:
+		game.reset()
+		game.golden_egg = with_barbu
+		game.barbu = with_barbu
+		while game.step()["id"] != "deguster":
+			game.step_index += 1
+		change_scene_to_file("res://scenes/main.tscn")
+		for i in 10:
+			await process_frame
+		var table: Node2D = current_scene.get_node("Entities/Table")
+		_check(table.barbu.visible == with_barbu, "Barbu à table : %s" % ("oui" if with_barbu else "non (pas d'œuf)"))
+		if with_barbu:
+			game.deliver("table")
+			game.act()
+			await create_timer(0.3).timeout
+			_check(table._barbu_bites == 1 and table.get_children().any(func(c): return c is Label and c.text == "Miam !"),
+					"il prend une bouchée avec l'héroïne")
+			game.act()
+			game.act()
+			_check(game.is_finished() and table.barbu.visible and table.barbu.frame == 2, "repu, il reste à table à la fin")
 	game.reset()
 
 

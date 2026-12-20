@@ -165,7 +165,7 @@ func play_victory(captain_pos := Vector2.ZERO, with_barbu := false) -> void:
 		["TOI", "C'est ça ! Et ne revenez pas !"],
 	]
 	if with_barbu:
-		lines.append(["LE BARBU", "Bien joué ! Et maintenant… un petit câlin de victoire ?"])
+		lines.append(["LE BARBU", "Bien joué, partenaire ! Je reste avec toi : ce méchoui, on le mange ensemble !"])
 	await _say(lines)
 	Sfx.play("ufo", 0.0)
 	await _tween_to(saucer, meal_point + Vector2(260, -220), 1.4).finished

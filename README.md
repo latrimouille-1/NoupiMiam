@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.12.1)
+## Version actuelle (v0.13)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : joystick à l'écran, en bas à gauche, à moitié transparent (au PC : les flèches du clavier).
@@ -78,7 +78,8 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       pas peur) et les Voltigeurs (ils zigzaguent et esquivent une flèche sur trois). Si le méchoui est entièrement mangé, scène de défaite façon
       Vice City (« MÉCHOUI DÉVORÉ ») avec « Réessayer le combat » ou « Rejouer depuis le début ».
       Les peluches gardiennes s'assoient ensuite à table.
-  14. Déguster à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
+  14. Déguster (avec l'œuf d'or, le Barbu reste après la victoire : il s'attable et mange le méchoui avec
+      l'héroïne, « Miam ! » à chaque bouchée, et il apparaît sur l'écran de fin à côté des peluches) à table, puis écran de fin : les étoiles des 8 mini-jeux (1 à 3 chacun, 24 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
 ## Structure

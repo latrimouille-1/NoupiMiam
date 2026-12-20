@@ -194,6 +194,8 @@ func _on_step_changed() -> void:
 	var text := ""
 	if Game.step_index > 0:
 		text = Recipe.STEPS[Game.step_index - 1]["done"]
+		if Game.barbu and Recipe.STEPS[Game.step_index - 1]["id"] == "deguster":
+			text += "\nLe Barbu : Le meilleur méchoui de la galaxie ! Merci pour les câlins !"
 	for station_id in _near:
 		var next := _station_text(station_id)
 		if next != "":
@@ -446,6 +448,16 @@ func _fill_end_panel() -> void:
 	var collection: HBoxContainer = $UI/End/Box/Collection
 	for child in collection.get_children():
 		child.queue_free()
+	if Game.barbu:  # le Barbu, né de l'œuf d'or, à côté des peluches
+		var portrait := AtlasTexture.new()
+		portrait.atlas = load("res://assets/sprites/barbu.png")
+		portrait.region = Rect2(32, 0, 16, 16)
+		var icon := TextureRect.new()
+		icon.texture = portrait
+		icon.custom_minimum_size = Vector2(20, 20)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		collection.add_child(icon)
 	for id in Plushies.ORDER:
 		var count: int = Game.plushies.get(id, 0)
 		if count <= 0:
@@ -490,6 +502,8 @@ func _station_text(station_id: String) -> String:
 		if Game.delivered.is_empty():
 			return step["chef"] if station_id == "chef" else "Il faut : %s." % Recipe.describe(Game.missing())
 		return "Il manque encore : %s." % Recipe.describe(Game.missing())
+	if Game.barbu and step["id"] == "deguster":
+		return step.get("act", "") + "\nLe Barbu : Je t'ai gardé une place ! Ça sent rudement bon…"
 	return step.get("act", "")
 
 
