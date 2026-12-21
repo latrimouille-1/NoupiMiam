@@ -22,6 +22,9 @@ void fragment() {
 }
 """
 
+var title := "MÉCHOUI DÉVORÉ"     ## modifiables avant d'ajouter l'écran (Berlin a les siens)
+var lines: Array = ["Les Pigeons Pirates ont englouti le méchoui.", "Ce soir, le pré. Demain… le monde."]
+var button_texts: Array = ["Réessayer le combat", "Rejouer depuis le début"]
 var _t := 0.0
 var _filter: ColorRect
 var _buttons: HBoxContainer
@@ -53,7 +56,7 @@ func _ready() -> void:
 	_buttons.offset_bottom = -12
 	_buttons.modulate.a = 0.0
 	add_child(_buttons)
-	for spec in [["Réessayer le combat", retry], ["Rejouer depuis le début", restart]]:
+	for spec in [[button_texts[0], retry], [button_texts[1], restart]]:
 		var button := Button.new()
 		button.text = spec[0]
 		button.focus_mode = FOCUS_NONE
@@ -90,7 +93,6 @@ func _draw() -> void:
 	draw_line(Vector2(0, sun_c.y + sun_r), Vector2(size.x, sun_c.y + sun_r), Color(CYAN, appear), 2.0)
 
 	# Grand titre penché, rose néon à halo cyan ; il arrive en grandissant un peu trop, puis se pose.
-	var title := "MÉCHOUI DÉVORÉ"
 	var font_size := 30
 	var scale_k := 1.0 + 0.4 * pow(1.0 - appear, 2.0)
 	var text_w := TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -102,7 +104,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 	var sub_a := clampf((_t - 1.8) / 0.8, 0.0, 1.0)
-	var lines := ["Les Pigeons Pirates ont englouti le méchoui.", "Ce soir, le pré. Demain… le monde."]
 	for i in lines.size():
 		var y := center.y + 52 + i * 13
 		draw_string_outline(TITLE_FONT, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, 10, 4, Color(0, 0, 0, sub_a))

@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.15.1)
+## Version actuelle (v0.16)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
   garde sa sauvegarde.
@@ -98,7 +98,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       Écran de fin : les étoiles des 10 mini-jeux (1 à 3 chacun, 30 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
-### Niveau 2 : Nuit techno (Berlin) — en préparation
+### Niveau 2 : Nuit techno (Berlin)
 - Berlin la nuit : béton, deux rues qui se croisent (lignes blanches, passages piétons, feu piéton à petit
   bonhomme vert), trottoirs, lampadaires qui éclairent la nuit, immeubles (Plattenbau, Altbau), un Späti,
   l'entrée du métro « U », un mur tagué, des voitures garées, des vélos et des barrières de chantier.
@@ -110,10 +110,35 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   méchoui terminée. Près du club, ils dansent sur place.
 - Le videur fait son travail : toutes les 9 s il refoule le premier de la file (« Heute nicht. »), qui repart en
   contournant la barrière ; un nouveau fêtard prend place au bout de la file.
-- L'objectif (en haut) dit d'aller voir le videur. Pour l'instant il refuse l'entrée à l'héroïne ; il ne refait
-  son discours qu'au bout de 30 s (entre-temps, juste « Heute nicht. »). Ensuite l'objectif indique que Berlin
-  s'arrête là dans cette version : les mini-jeux, le club, la tenue de chasseuse de vampires et les deux
-  nouveaux méchants arrivent dans les prochaines versions.
+- L'histoire en 7 étapes ; l'objectif (en haut) dit toujours quoi faire, et un bouton d'action apparaît sur place.
+  Chaque mini-jeu musical donne 1 à 3 étoiles (18 au total).
+  1. **Le musicien du métro** (« Écouter ») : l'accordéoniste joue une mélodie, on la rejoue sur 4 touches
+     (3 manches de 3, 4 et 5 notes ; une fausse note, il rejoue).
+  2. **Le mur tagué** (« Taguer ») : 12 points dessinent un « N » ; on les touche en rythme (100 BPM). Ensuite
+     un « NOUPI » rose orne le mur.
+  3. **Passer le videur** (« Tenter ») : choisir sa tenue (noir, lunettes noires, bottes) et répondre à ses
+     questions (« Qui joue ce soir ? »). Il s'écarte : « Rein. » On entre dans le club par la porte d'acier.
+- Le club (le Bunker, `scenes/club.tscn`) : piste à dalles lumineuses qui changent au rythme, lasers, lumières
+  colorées qui tournent, cabine du DJ sur la scène, enceintes, bar, vestiaire ; dix fêtards dansent, la bande aussi.
+  4. **La piste de danse** (« Danser ») : jeu de rythme à 3 couloirs sur la techno du club (128 BPM).
+  5. **Les platines** (« Mixer ») : le DJ te laisse les platines ; caler la vitesse du disque de droite sur celui
+     de gauche (curseur de pitch), puis « Enchaîner », trois disques.
+  - L'invasion : la lumière vire au rouge, la musique ralentit, le **Raver mordu** (cheveux en bataille, barbe,
+    veste noire à col en mouton, signe de paix) tombe du plafond et mord le DJ : « Peace, love… and BITES ! »
+  6. **Le vestiaire** (« Se changer ») : glisser lunettes noires, manteau de cuir, sabre et bottes au bon endroit,
+     vite. L'héroïne porte ensuite la tenue de chasseuse de vampires.
+  7. **La nuit des vampires** : bouton « Sabre » ; un coup guérit les fêtards mordus tout près et frappe les
+     méchants. Les fêtards mordus mordent les autres. Si tous sont mordus : écran « NUIT ÉTERNELLE »
+     (« Réessayer le combat » ou « Rejouer Berlin »).
+     - Le Raver mordu mord les fêtards ; touché, il se change en chauve-souris et file mordre plus loin.
+     - Vaincu, il laisse la place à **Der Apotheker** (chemise à carreaux rouges, culotte de peau, chaussettes
+       blanches) qui lance de loin des pilules de nuit éternelle aux fêtards et recule quand on approche.
+     - Presque vaincu, il appelle **Madame « Hein ? »** (carré blond cendré, lunettes ovales) : tant qu'elle est
+       là, il est protégé ; elle avance vers l'héroïne et crie « Hein ?! », une onde qui repousse et étourdit.
+     - Le Barbu (toutes les 5 s) et les peluches (toutes les 9 s) guérissent les fêtards mordus près d'eux.
+     - Victoire : le pharmacien s'enfuit (« Meine Pillen ! »), la fête reprend, tableau des étoiles des 6
+       mini-jeux, avec « Continuer la fête », « Rejouer Berlin » et « Menu ».
+- Le menu montre l'étape de Berlin (ou les étoiles) et reprend au club si l'on y est déjà entré.
 
 ## Structure
 - `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.
@@ -121,12 +146,17 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   (`user://save.json`), chargé en autoload `Game`.
 - `scripts/sfx.gd` : effets sonores et vibrations, chargé en autoload `Sfx` (`Sfx.play("pickup")`).
 - `scripts/menu.gd` (`scenes/menu.tscn`, la scène de départ) : le menu des niveaux.
-- `scripts/berlin.gd` (`scenes/berlin.tscn`) : le niveau de Berlin ; `scripts/berlin_city.gd` dessine la ville
+- `scripts/berlin_story.gd` : les 7 étapes de Berlin (lieu, mini-jeu, textes) ; on modifie l'histoire ici.
+- `scripts/berlin_stage.gd` : ce que la rue et le club ont en commun (joystick, bande, objectif, bouton
+  d'action, mini-jeux, dialogues).
+- `scripts/berlin.gd` (`scenes/berlin.tscn`) : la rue de Berlin ; `scripts/berlin_city.gd` dessine la ville
   (sol, immeubles, club) ; `scripts/follower.gd` : un compagnon qui suit l'héroïne à la trace.
+- `scripts/club.gd` (`scenes/club.tscn`) : l'intérieur du club, l'invasion et la fin ; `scripts/club_battle.gd` :
+  la nuit des vampires (réglages de difficulté en constantes en haut du fichier).
 - `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
-  `stuff_pig.gd` (fourrer le cochon), `cooking.gd`, `cutting.gd`, `table_setting.gd`, `quiz.gd` (le Noupi Quizz) et `claw.gd` (la pince, sans étoiles) en héritent ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
+  `stuff_pig.gd` (fourrer le cochon), `cooking.gd`, `cutting.gd`, `table_setting.gd`, `quiz.gd` (le Noupi Quizz) et `claw.gd` (la pince, sans étoiles) en héritent, ainsi que ceux de Berlin : `busker.gd`, `graffiti.gd`, `bouncer.gd`, `dance.gd`, `dj.gd`, `cloakroom.gd` ; les réglages de difficulté sont en constantes en haut de chaque fichier. Une étape les lance avec la clé `minigame`.
 - `scripts/battle.gd` : le combat contre les pigeons ; les réglages de difficulté (vitesse, appétit, nids,
   flèches, peluches, vagues, éclosion, batteries du Barbu) sont en constantes en haut du fichier.
 - `scripts/invasion.gd` : les cinématiques de l'invasion, de l'éclosion de l'œuf d'or et de la victoire (textes modifiables dans le fichier).
@@ -149,7 +179,9 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `tests/test_save.gd` : sauvegarde et rechargement, recette modifiée, objets déjà ramassés.
 - `tests/test_minigames.gd` : joue chaque mini-jeu avec des stratégies simples (parfaite, sans rien faire…)
   et vérifie les étoiles.
-- `tests/test_berlin.gd` : le menu, Berlin, la bande qui suit l'héroïne, le videur, les sauvegardes des deux niveaux.
+- `tests/test_berlin.gd` : le menu, toute l'histoire de Berlin (rue, club, invasion, vestiaire), un combat gagné
+  par un robot puis un combat perdu, la bande qui suit l'héroïne, les sauvegardes des deux niveaux.
+- `tests/test_berlin_minigames.gd` : les six mini-jeux de Berlin joués bien, moyennement et mal.
 - `tests/test_borders.gd` : pousse le cochon contre chaque bord du pré et vérifie qu'il ne peut pas sortir.
 - `tests/test_battle.gd` : défaite, peluches gardiennes, tirs, nids, ramassage des flèches, victoire,
   dialogue Game Boy et écran de défaite.

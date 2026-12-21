@@ -108,7 +108,12 @@ static func status(stage_id: String) -> String:
 			return "nouvelle partie"
 		return "étape %d/%d" % [Game.step_number(), Game.step_count()]
 	if stage_id == "berlin":
-		return "nouveau !" if Game.berlin_position == null else "en construction"
+		if Game.berlin_finished():
+			var stars: Array = Game.berlin_rating()
+			return "fini, %d/%d étoiles" % [stars[0], stars[1]]
+		if Game.berlin_position == null and Game.berlin_index == 0:
+			return "nouveau !"
+		return "étape %d/%d" % [Game.berlin_index + 1, Game.BerlinStory.STEPS.size()]
 	return ""
 
 
@@ -116,7 +121,10 @@ func open(stage_id: String) -> void:
 	for stage in STAGES:
 		if stage["id"] == stage_id:
 			Sfx.play("pickup", 0.0)
-			get_tree().change_scene_to_file(stage["scene"])
+			var scene: String = stage["scene"]
+			if stage_id == "berlin" and Game.berlin_done("bouncer"):
+				scene = "res://scenes/club.tscn"  # elle est déjà entrée dans le club
+			get_tree().change_scene_to_file(scene)
 
 
 func _process(delta: float) -> void:

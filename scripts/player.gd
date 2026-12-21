@@ -12,6 +12,7 @@ const HERO_TEXTURE := preload("res://assets/sprites/hero.png")
 const LIFT_TEXTURE := preload("res://assets/sprites/hero_lift.png")
 
 var joystick: Joystick     # le joystick à l'écran (posé par le pré)
+var outfit: Texture2D = HERO_TEXTURE  ## sa tenue (Berlin : la tenue de chasseuse de vampires)
 var attacking := false
 var _step_time := 0.0
 var _slam_tween: Tween
@@ -34,6 +35,12 @@ func _ready() -> void:
 
 func _update_bow() -> void:
 	bow.visible = show_bow and Game.is_done("arc") and not attacking
+
+
+## Change de tenue (et l'image de l'héroïne).
+func set_outfit(texture: Texture2D) -> void:
+	outfit = texture
+	sprite.texture = texture
 
 
 ## Gèle le joueur (pendant un mini-jeu ou une cinématique) : il ne bouge plus.
@@ -75,7 +82,7 @@ func slam(toward_right: bool) -> Tween:
 	tween.parallel().tween_property(sprite, "position", _sprite_home, RECOVER).set_trans(Tween.TRANS_BACK)
 	tween.parallel().tween_property(sprite, "scale", Vector2.ONE, RECOVER).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func() -> void:
-		sprite.texture = HERO_TEXTURE
+		sprite.texture = outfit
 		z_index = 0
 		attacking = false
 		_update_bow())

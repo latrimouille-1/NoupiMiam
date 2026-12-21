@@ -6,10 +6,12 @@ signal inventory_changed
 signal step_changed      ## une étape vient d'être terminée (ou la partie recommence)
 signal progress_changed  ## un objet apporté ou un geste fait dans l'étape en cours
 signal plushies_changed  ## une peluche gagnée à la pince
+signal berlin_changed    ## Berlin : une étape vient d'être terminée (ou Berlin recommence)
 signal pops_changed      ## une pièce de l'arc vient de jaillir (ou a été ramassée)
 
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
+const BerlinStory := preload("res://scripts/berlin_story.gd")
 const SAVE_VERSION := 1
 const TOKENS_STEP := "peluches"  ## en arrivant à cette étape, on reçoit des jetons
 
@@ -31,7 +33,9 @@ var golden_egg := false            # l'œuf d'or a été attrapé à la pince (d
 var barbu := false                 # l'œuf a éclos pendant le combat : le Barbu est là
 var crew_plushies := {}            # l'équipe qui suit l'héroïne à Berlin : peluches de la dernière partie finie
 var crew_barbu := false            # ... et le Barbu, s'il était né
-var berlin_bouncer_met := false     # Berlin : le videur a déjà refusé l'entrée à l'héroïne
+var berlin_index := 0              # Berlin : étape en cours dans BerlinStory.STEPS
+var berlin_scores := {}            # Berlin : étoiles des mini-jeux, id d'étape -> 1 à 3
+var club_position = null           # Vector2 : où l'héroïne était dans le club, ou null
 var berlin_position = null         # Vector2 : où l'héroïne était dans Berlin, ou null
 var current_stage := ""            # niveau affiché : "meadow" (le pré), "berlin", ou "" (menu)
 var skip_intro := false            # « Réessayer le combat » : pas de nouvelle cinématique (non sauvegardé)
@@ -51,6 +55,8 @@ func save_game(track_player := true) -> void:
 	if track_player and player:
 		if current_stage == "berlin":
 			berlin_position = player.global_position
+		elif current_stage == "club":
+			club_position = player.global_position
 		elif current_stage == "meadow":
 			player_position = player.global_position
 	var data := {
@@ -72,7 +78,9 @@ func save_game(track_player := true) -> void:
 		"barbu": barbu,
 		"crew_plushies": crew_plushies,
 		"crew_barbu": crew_barbu,
-		"berlin_bouncer_met": berlin_bouncer_met,
+		"berlin_step": berlin_step()["id"] if not berlin_finished() else "fin",
+		"berlin_scores": berlin_scores,
+		"club": [club_position.x, club_position.y] if club_position != null else null,
 		"berlin": [berlin_position.x, berlin_position.y] if berlin_position != null else null,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
@@ -125,7 +133,14 @@ func load_game() -> bool:
 		if Plushies.PLUSHIES.has(id):
 			crew_plushies[id] = int(saved_crew[id])
 	crew_barbu = bool(data.get("crew_barbu", false))
-	berlin_bouncer_met = bool(data.get("berlin_bouncer_met", false))
+	var saved_step: String = str(data.get("berlin_step", "busker"))
+	berlin_index = BerlinStory.STEPS.size() if saved_step == "fin" else maxi(0, BerlinStory.index_of(saved_step))
+	berlin_scores = {}
+	var saved_scores: Dictionary = data.get("berlin_scores", {})
+	for id in saved_scores:
+		berlin_scores[id] = int(saved_scores[id])
+	var club = data.get("club")
+	club_position = Vector2(club[0], club[1]) if club is Array and club.size() == 2 else null
 	var berlin = data.get("berlin")
 	berlin_position = Vector2(berlin[0], berlin[1]) if berlin is Array and berlin.size() == 2 else null
 	if is_finished() and crew_plushies.is_empty() and not crew_barbu:
@@ -432,3 +447,47 @@ func add_plushie(id: String) -> void:
 	plushies[id] = plushies.get(id, 0) + 1
 	save_game()
 	plushies_changed.emit()
+
+
+# --- Berlin (niveau 2) -----------------------------------------------------
+
+func berlin_step() -> Dictionary:
+	return BerlinStory.STEPS[berlin_index] if berlin_index < BerlinStory.STEPS.size() else {}
+
+
+func berlin_finished() -> bool:
+	return berlin_index >= BerlinStory.STEPS.size()
+
+
+func berlin_done(step_id: String) -> bool:
+	var i := BerlinStory.index_of(step_id)
+	return i >= 0 and i < berlin_index
+
+
+## L'étape de Berlin en cours est faite (avec les étoiles de son mini-jeu, s'il y en a un).
+func finish_berlin_step(stars := 0) -> void:
+	if berlin_finished():
+		return
+	if berlin_step().has("minigame"):
+		berlin_scores[berlin_step()["id"]] = clampi(stars, 1, 3)
+	berlin_index += 1
+	save_game()
+	berlin_changed.emit()
+
+
+## Note de Berlin : [étoiles gagnées, étoiles possibles].
+func berlin_rating() -> Array:
+	var total := 0
+	for id in berlin_scores:
+		total += berlin_scores[id]
+	return [total, BerlinStory.RATED.size() * 3]
+
+
+## « Rejouer » Berlin : on repart de la sortie du métro (la bande reste).
+func reset_berlin() -> void:
+	berlin_index = 0
+	berlin_scores = {}
+	berlin_position = null
+	club_position = null
+	save_game(false)
+	berlin_changed.emit()

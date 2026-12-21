@@ -39,6 +39,12 @@ const HAPTICS := {
 	"hatch": [80, 0.8, 100, 120, 1.0],
 	"wave": [150, 0.7],
 	"sparkle": [30, 0.4],
+	"slash": [35, 0.7],
+	"bite": [60, 0.8],
+	"hein": [120, 0.9],
+	"pill": [20, 0.3],
+	"spray": [15, 0.2],
+	"scratch": [30, 0.4],
 }
 
 var _players: Array[AudioStreamPlayer] = []
