@@ -5,7 +5,10 @@ extends Node
 ## Le bouton « Vibreur » coupe les vibrations (téléphone seulement).
 
 const POOL_SIZE := 8
-const FOOTSTEPS := ["step_grass_1", "step_grass_2", "step_grass_3"]
+const FOOTSTEPS := {
+	"grass": ["step_grass_1", "step_grass_2", "step_grass_3"],
+	"concrete": ["step_concrete_1", "step_concrete_2", "step_concrete_3"],
+}
 
 ## Vibration jouée avec un son : [durée en ms, force de 0 à 1].
 ## Plusieurs paires à la suite font un motif : [ms, force, pause en ms, ms, force...].
@@ -69,9 +72,9 @@ func play(sound: String, pitch_jitter := 0.06, volume_db := 0.0) -> void:
 		vibrate(HAPTICS[sound])
 
 
-## Un pas dans l'herbe (son discret, sans vibration).
-func footstep() -> void:
-	play(FOOTSTEPS.pick_random(), 0.12, -10.0)
+## Un pas (son discret, sans vibration) : dans l'herbe ou sur le béton.
+func footstep(surface := "grass") -> void:
+	play(FOOTSTEPS.get(surface, FOOTSTEPS["grass"]).pick_random(), 0.12, -10.0)
 
 
 ## Vibre selon un motif [ms, force, pause, ms, force, ...].

@@ -52,6 +52,7 @@ var _joystick: Joystick
 
 
 func _ready() -> void:
+	Game.current_stage = "meadow"
 	var world_size := WORLD_TILES * TILE
 	$Ground.region_rect = Rect2(Vector2.ZERO, world_size)
 	var cam: Camera2D = $Entities/Player/Camera2D
@@ -400,6 +401,23 @@ func _add_version_label() -> void:
 	label.offset_top = 44.0
 	label.offset_bottom = 56.0
 	$UI.add_child(label)
+	# Retour au menu des niveaux (la partie est sauvegardée).
+	var menu := Button.new()
+	menu.name = "Menu"
+	menu.text = "Menu"
+	menu.focus_mode = Control.FOCUS_NONE
+	menu.add_theme_font_size_override("font_size", 10)
+	menu.add_to_group("touch_ui")
+	menu.anchor_left = 1.0
+	menu.anchor_right = 1.0
+	menu.offset_left = -62.0
+	menu.offset_right = -6.0
+	menu.offset_top = 57.0
+	menu.offset_bottom = 75.0
+	menu.pressed.connect(func() -> void:
+		Game.save_game()
+		get_tree().change_scene_to_file("res://scenes/menu.tscn"))
+	$UI.add_child(menu)
 
 
 ## Écran de fin : la collection de peluches, au-dessus de « Rejouer ».

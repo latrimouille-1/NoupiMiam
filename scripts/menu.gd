@@ -1,0 +1,149 @@
+extends Control
+## Menu d'accueil : le titre et les niveaux disponibles. On touche une carte pour jouer.
+
+const FONT := preload("res://assets/fonts/DejaVuSansMono-BoldOblique.ttf")
+const HERO := preload("res://assets/sprites/hero.png")
+const Recipe := preload("res://scripts/recipe.gd")
+## Les niveaux : id, titre, sous-titre, vignette, scène.
+const STAGES := [
+	{"id": "meadow", "title": "1. Le Méchoui", "place": "Le pré", "thumb": "res://assets/sprites/thumb_meadow.png",
+		"scene": "res://scenes/main.tscn"},
+	{"id": "berlin", "title": "2. Nuit techno", "place": "Berlin", "thumb": "res://assets/sprites/thumb_berlin.png",
+		"scene": "res://scenes/berlin.tscn"},
+]
+const CARD_SIZE := Vector2(150, 118)
+
+var cards: Array[Button] = []
+var _time := 0.0
+var _stars: Array[Vector2] = []
+
+
+func _ready() -> void:
+	Game.current_stage = ""
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for i in 40:
+		_stars.append(Vector2(rng.randf(), rng.randf() * 0.6))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	row.set_anchors_and_offsets_preset(PRESET_CENTER)
+	row.grow_horizontal = GROW_DIRECTION_BOTH
+	row.grow_vertical = GROW_DIRECTION_BOTH
+	row.position.y += 18
+	add_child(row)
+	for stage in STAGES:
+		var card := _card(stage)
+		row.add_child(card)
+		cards.append(card)
+	var version := Label.new()
+	version.text = "v%s" % ProjectSettings.get_setting("application/config/version", "?")
+	version.add_theme_font_size_override("font_size", 8)
+	version.anchor_left = 1.0
+	version.anchor_right = 1.0
+	version.anchor_top = 1.0
+	version.anchor_bottom = 1.0
+	version.offset_left = -40.0
+	version.offset_right = -4.0
+	version.offset_top = -12.0
+	version.offset_bottom = -1.0
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(version)
+
+
+func _card(stage: Dictionary) -> Button:
+	var card := Button.new()
+	card.custom_minimum_size = CARD_SIZE
+	card.focus_mode = FOCUS_NONE
+	card.add_to_group("touch_ui")
+	var accent := Color(0.95, 0.55, 0.3) if stage["id"] == "meadow" else Color(0.75, 0.35, 1.0)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.1, 0.09, 0.16, 0.92) if state != "pressed" else accent.darkened(0.5)
+		style.set_border_width_all(2)
+		style.border_color = accent if state != "normal" else accent.darkened(0.2)
+		style.set_corner_radius_all(6)
+		card.add_theme_stylebox_override(state, style)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	box.offset_left = 6
+	box.offset_right = -6
+	box.offset_top = 6
+	box.offset_bottom = -4
+	box.add_theme_constant_override("separation", 1)
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	var thumb := TextureRect.new()
+	if ResourceLoader.exists(stage["thumb"]):
+		thumb.texture = load(stage["thumb"])
+	thumb.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 66)
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	thumb.mouse_filter = MOUSE_FILTER_IGNORE
+	box.add_child(thumb)
+	box.add_child(_text(stage["title"], 12, Color.WHITE))
+	box.add_child(_text(stage["place"] + " · " + status(stage["id"]), 8, accent.lightened(0.3)))
+	card.pressed.connect(func() -> void: open(stage["id"]))
+	return card
+
+
+func _text(text: String, size_px: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", size_px)
+	label.add_theme_color_override("font_color", color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	return label
+
+
+## Où en est le joueur dans ce niveau.
+static func status(stage_id: String) -> String:
+	if stage_id == "meadow":
+		if Game.is_finished():
+			var rating: Array = Game.rating()
+			return "fini, %d/%d étoiles" % [rating[0], rating[1]]
+		if Game.step_index == 0 and Game.gestures == 0 and Game.inventory.is_empty():
+			return "nouvelle partie"
+		return "étape %d/%d" % [Game.step_number(), Game.step_count()]
+	if stage_id == "berlin":
+		return "nouveau !" if Game.berlin_position == null else "en construction"
+	return ""
+
+
+func open(stage_id: String) -> void:
+	for stage in STAGES:
+		if stage["id"] == stage_id:
+			Sfx.play("pickup", 0.0)
+			get_tree().change_scene_to_file(stage["scene"])
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	queue_redraw()
+
+
+## Fond : ciel de nuit étoilé, le titre qui ondule, l'héroïne qui sautille.
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.06, 0.16))
+	draw_rect(Rect2(0, size.y * 0.55, size.x, size.y * 0.45), Color(0.12, 0.09, 0.22))
+	for i in _stars.size():
+		var a := 0.4 + 0.4 * sin(_time * 2.0 + i)
+		draw_rect(Rect2(_stars[i] * size, Vector2.ONE), Color(1, 1, 1, a))
+	var title := "NoupiMiam"
+	var size_px := 22
+	var width := FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var x := size.x / 2.0 - width / 2.0 + 10
+	var hop := absf(sin(_time * 3.0)) * 3.0
+	draw_texture_rect(HERO, Rect2(x - 26, 12 - hop, 20, 20), false)
+	for i in title.length():
+		var ch := title[i]
+		var y := 30 + sin(_time * 3.0 + i * 0.5) * 1.5
+		var color := Color(1.0, 0.45, 0.7) if i < 5 else Color(1.0, 0.85, 0.35)
+		draw_string_outline(FONT, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 5, Color(0.15, 0.04, 0.12))
+		draw_string(FONT, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
+		x += FONT.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var sub := "Choisis un niveau"
+	var sw := FONT.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	draw_string(FONT, Vector2(size.x / 2.0 - sw / 2.0, 44), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.8, 0.8, 0.9))

@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 @export var speed := 70.0
 @export var step_interval := 0.3  ## secondes entre deux bruits de pas
+@export var surface := "grass"    ## sol sous ses pieds : "grass" (le pré) ou "concrete" (Berlin)
+@export var show_bow := true      ## l'arc à la main (le pré, une fois fabriqué)
 
 signal slammed  ## le coup de boobs touche (au moment où elle s'abat)
 
@@ -31,7 +33,7 @@ func _ready() -> void:
 
 
 func _update_bow() -> void:
-	bow.visible = Game.is_done("arc") and not attacking
+	bow.visible = show_bow and Game.is_done("arc") and not attacking
 
 
 ## Gèle le joueur (pendant un mini-jeu ou une cinématique) : il ne bouge plus.
@@ -102,12 +104,12 @@ func _physics_process(delta: float) -> void:
 	_footsteps(delta)
 
 
-## Bruits de pas dans l'herbe, seulement quand le joueur avance vraiment (pas contre un mur).
+## Bruits de pas (dans l'herbe ou sur le béton), seulement quand le joueur avance vraiment (pas contre un mur).
 func _footsteps(delta: float) -> void:
 	if get_real_velocity().length() < speed * 0.3:
 		_step_time = 0.05  # le prochain pas sonne dès qu'on repart
 		return
 	_step_time -= delta
 	if _step_time <= 0.0:
-		Sfx.footstep()
+		Sfx.footstep(surface)
 		_step_time = step_interval

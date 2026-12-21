@@ -2,7 +2,12 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.14)
+## Version actuelle (v0.15)
+- Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
+  (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
+  garde sa sauvegarde.
+
+### Niveau 1 : Le Méchoui (le pré)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
 - Un pré entouré d'arbres, le chef, une table à côté de lui et un feu de camp, une caméra qui suit le joueur.
 - Déplacement : joystick à l'écran, en bas à gauche, à moitié transparent (au PC : les flèches du clavier).
@@ -93,11 +98,27 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
       Écran de fin : les étoiles des 10 mini-jeux (1 à 3 chacun, 30 au total) et l'appréciation du méchoui
       (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
 
+### Niveau 2 : Nuit techno (Berlin) — en préparation
+- Berlin la nuit : béton, deux rues qui se croisent (lignes blanches, passages piétons, feu piéton à petit
+  bonhomme vert), trottoirs, lampadaires qui éclairent la nuit, immeubles (Plattenbau, Altbau), un Späti,
+  l'entrée du métro « U », un mur tagué, des voitures garées, des vélos et des barrières de chantier.
+- Le thème est la musique : le club techno « le Bunker », un bunker de béton sans enseigne, fait trembler le
+  quartier. On entend sa techno (128 BPM) étouffée à travers les murs, de plus en plus fort en s'approchant ; la
+  file d'attente hoche la tête en rythme, des notes s'échappent du toit, le néon de la porte bat sur le kick.
+- Les pas sonnent sur le béton (bruits de pas différents du pré).
+- La bande suit l'héroïne à la file : les peluches gagnées et le Barbu (s'il est né) de la dernière partie du
+  méchoui terminée. Près du club, ils dansent sur place.
+- Pour l'instant le videur refuse l'entrée (« Heute nicht. ») : les mini-jeux, le club, la tenue de chasseuse de
+  vampires et les deux nouveaux méchants arrivent dans les prochaines versions.
+
 ## Structure
 - `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.
 - `scripts/game.gd` : état global (sac, étape en cours, objets apportés, gestes faits) et sauvegarde
   (`user://save.json`), chargé en autoload `Game`.
 - `scripts/sfx.gd` : effets sonores et vibrations, chargé en autoload `Sfx` (`Sfx.play("pickup")`).
+- `scripts/menu.gd` (`scenes/menu.tscn`, la scène de départ) : le menu des niveaux.
+- `scripts/berlin.gd` (`scenes/berlin.tscn`) : le niveau de Berlin ; `scripts/berlin_city.gd` dessine la ville
+  (sol, immeubles, club) ; `scripts/follower.gd` : un compagnon qui suit l'héroïne à la trace.
 - `scripts/main.gd` : le pré, l'apparition des objets de chaque étape, les dialogues et l'interface.
 - `scripts/minigames/` : les mini-jeux. `minigame.gd` est la base commune (fond, consigne, boutons, écran
   d'étoiles) ; `tripods.gd`, `fire.gd`, `dosage.gd`, `stuffing.gd`, `basting.gd`,
@@ -124,6 +145,7 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - `tests/test_save.gd` : sauvegarde et rechargement, recette modifiée, objets déjà ramassés.
 - `tests/test_minigames.gd` : joue chaque mini-jeu avec des stratégies simples (parfaite, sans rien faire…)
   et vérifie les étoiles.
+- `tests/test_berlin.gd` : le menu, Berlin, la bande qui suit l'héroïne, le videur, les sauvegardes des deux niveaux.
 - `tests/test_borders.gd` : pousse le cochon contre chaque bord du pré et vérifie qu'il ne peut pas sortir.
 - `tests/test_battle.gd` : défaite, peluches gardiennes, tirs, nids, ramassage des flèches, victoire,
   dialogue Game Boy et écran de défaite.
