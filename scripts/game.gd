@@ -31,6 +31,7 @@ var golden_egg := false            # l'œuf d'or a été attrapé à la pince (d
 var barbu := false                 # l'œuf a éclos pendant le combat : le Barbu est là
 var crew_plushies := {}            # l'équipe qui suit l'héroïne à Berlin : peluches de la dernière partie finie
 var crew_barbu := false            # ... et le Barbu, s'il était né
+var berlin_bouncer_met := false     # Berlin : le videur a déjà refusé l'entrée à l'héroïne
 var berlin_position = null         # Vector2 : où l'héroïne était dans Berlin, ou null
 var current_stage := ""            # niveau affiché : "meadow" (le pré), "berlin", ou "" (menu)
 var skip_intro := false            # « Réessayer le combat » : pas de nouvelle cinématique (non sauvegardé)
@@ -71,6 +72,7 @@ func save_game(track_player := true) -> void:
 		"barbu": barbu,
 		"crew_plushies": crew_plushies,
 		"crew_barbu": crew_barbu,
+		"berlin_bouncer_met": berlin_bouncer_met,
 		"berlin": [berlin_position.x, berlin_position.y] if berlin_position != null else null,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
@@ -123,6 +125,7 @@ func load_game() -> bool:
 		if Plushies.PLUSHIES.has(id):
 			crew_plushies[id] = int(saved_crew[id])
 	crew_barbu = bool(data.get("crew_barbu", false))
+	berlin_bouncer_met = bool(data.get("berlin_bouncer_met", false))
 	var berlin = data.get("berlin")
 	berlin_position = Vector2(berlin[0], berlin[1]) if berlin is Array and berlin.size() == 2 else null
 	if is_finished() and crew_plushies.is_empty() and not crew_barbu:

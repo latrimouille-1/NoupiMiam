@@ -20,6 +20,10 @@ const QUEUE := [Vector2(566, 402), Vector2(548, 406), Vector2(530, 401), Vector2
 const BOUNCER_POS := Vector2(614, 396)
 const FOLLOW_GAP := 14.0                  ## distance entre deux compagnons sur le chemin
 const CLUB_EAR := 170.0                   ## plus près que ça du club, tout le monde danse
+const REFUSE_EVERY := 9.0                 ## toutes les 9 s, le videur refoule le premier de la file
+const PITCH_COOLDOWN := 30.0              ## son grand discours à l'héroïne, pas plus d'une fois toutes les 30 s
+const OBJECTIVE_GO := "Berlin, la nuit · Le club techno « le Bunker » est en bas à droite : va parler au videur, devant la porte violette."
+const OBJECTIVE_END := "Berlin : fin pour l'instant · Le videur ne te laissera pas entrer avant la prochaine version (mini-jeux, club et vampires à venir). Touche « Menu » pour revenir."
 
 var followers: Array[Follower] = []
 var beat := 0.0                           ## temps de la musique, en battements
@@ -31,6 +35,9 @@ var _city: Node2D
 var _dialogue: GbDialogue
 var _joystick: Joystick
 var _talking := false
+var _guard: Sprite2D
+var _refuse_timer := REFUSE_EVERY
+var _pitch_cooldown := 0.0               ## secondes avant qu'il refasse son discours à l'héroïne
 var _notes: Array = []                    # notes de musique qui s'envolent du club : [position, âge]
 var _note_timer := 0.0
 
@@ -79,7 +86,7 @@ func _ready() -> void:
 	_refresh_sound()
 	var version: String = ProjectSettings.get_setting("application/config/version", "?")
 	$UI/Version.text = "v%s" % version
-	objective.text = "Berlin, la nuit · Le club techno « le Bunker » ouvre bientôt… En attendant, balade-toi avec ta bande."
+	objective.text = OBJECTIVE_END if Game.berlin_bouncer_met else OBJECTIVE_GO
 
 	var first_visit: bool = Game.berlin_position == null
 	player.global_position = START if first_visit else Game.berlin_position
@@ -232,6 +239,7 @@ func _place_club_people() -> void:
 	guard.position = BOUNCER_POS
 	guard.flip_h = true
 	entities.add_child(guard)
+	_guard = guard
 	var zone := Area2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 24.0
@@ -307,6 +315,7 @@ func _process(delta: float) -> void:
 	else:
 		beat += delta * BPM / 60.0
 	_record_trail()
+	_bouncer_timers(delta)
 	var near_club := player.global_position.distance_to(City.CLUB_DOOR.get_center()) < CLUB_EAR
 	for i in followers.size():
 		followers[i].target = _trail_point((i + 1) * FOLLOW_GAP)
@@ -391,9 +400,74 @@ func _intro() -> void:
 	Game.save_game()
 
 
+## Le videur fait son travail : il refoule régulièrement le premier de la file.
+func _bouncer_timers(delta: float) -> void:
+	_pitch_cooldown = maxf(0.0, _pitch_cooldown - delta)
+	if _talking:
+		return
+	_refuse_timer -= delta
+	if _refuse_timer <= 0.0:
+		_refuse_timer = REFUSE_EVERY
+		refuse_front()
+
+
+## « Heute nicht. » : le premier de la file repart, tête basse ; les autres avancent, un nouveau arrive.
+func refuse_front() -> void:
+	bubble(_guard, "Heute nicht.")
+	if _clubbers.is_empty():
+		return
+	var front: Node2D = _clubbers.pop_front().get_parent()
+	var leave := front.create_tween()
+	leave.tween_interval(0.6)
+	# Il contourne le bout de la barrière, puis s'éloigne en s'effaçant.
+	leave.tween_property(front, "position", Vector2(598, front.position.y), 0.5)
+	leave.tween_property(front, "position", Vector2(598, 440), 0.6)
+	leave.tween_property(front, "position", Vector2(560, 470), 0.8)
+	leave.parallel().tween_property(front, "modulate:a", 0.0, 0.8)
+	leave.tween_callback(front.queue_free)
+	for i in _clubbers.size():
+		_clubbers[i].get_parent().create_tween().tween_property(_clubbers[i].get_parent(), "position", QUEUE[i], 0.8).set_delay(0.8)
+	var s := Sprite2D.new()
+	s.texture = CLUBBERS
+	s.hframes = 4
+	s.frame = randi() % 4
+	s.flip_h = true
+	s.offset = Vector2(0, -8)
+	var body := _prop(QUEUE[-1] + Vector2(-60, 0), Vector2(10, 4), func(_n: Node2D) -> void: pass)
+	body.add_child(s)
+	body.modulate.a = 0.0
+	var come := body.create_tween()
+	come.tween_property(body, "modulate:a", 1.0, 0.5).set_delay(0.8)
+	come.parallel().tween_property(body, "position", QUEUE[-1], 1.2).set_delay(0.8)
+	_clubbers.append(s)
+
+
+## Une petite bulle de texte qui s'envole au-dessus de quelqu'un.
+func bubble(who: Node2D, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.position = who.position + Vector2(-22, -34)
+	label.z_index = 20
+	label.material = _neon.material  # lisible dans la nuit
+	label.name = "Bubble"
+	add_child(label)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 8.0, 1.6)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.6).set_delay(1.0)
+	tween.tween_callback(label.queue_free)
+
+
 func _talk_to_bouncer() -> void:
 	if _talking:
 		return
+	if _pitch_cooldown > 0.0:  # il vient de lui parler : juste un regard noir
+		bubble(_guard, "Heute nicht.")
+		return
+	_pitch_cooldown = PITCH_COOLDOWN
+	_refuse_timer = REFUSE_EVERY
 	var lines: Array = [
 		["LE VIDEUR", "…"],
 		["LE VIDEUR", "Heute nicht. Pas ce soir."],
@@ -402,4 +476,8 @@ func _talk_to_bouncer() -> void:
 	]
 	if Game.crew_barbu:
 		lines.insert(3, ["LE BARBU", "Même pour un câlin ?"])
+	lines.append(["", "C'est tout pour Berlin dans cette version : la suite (mini-jeux, club, vampires) arrive bientôt !"])
 	await _say(lines)
+	Game.berlin_bouncer_met = true
+	Game.save_game()
+	objective.text = OBJECTIVE_END

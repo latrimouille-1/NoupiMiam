@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.15)
+## Version actuelle (v0.15.1)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
   garde sa sauvegarde.
@@ -108,8 +108,12 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 - Les pas sonnent sur le béton (bruits de pas différents du pré).
 - La bande suit l'héroïne à la file : les peluches gagnées et le Barbu (s'il est né) de la dernière partie du
   méchoui terminée. Près du club, ils dansent sur place.
-- Pour l'instant le videur refuse l'entrée (« Heute nicht. ») : les mini-jeux, le club, la tenue de chasseuse de
-  vampires et les deux nouveaux méchants arrivent dans les prochaines versions.
+- Le videur fait son travail : toutes les 9 s il refoule le premier de la file (« Heute nicht. »), qui repart en
+  contournant la barrière ; un nouveau fêtard prend place au bout de la file.
+- L'objectif (en haut) dit d'aller voir le videur. Pour l'instant il refuse l'entrée à l'héroïne ; il ne refait
+  son discours qu'au bout de 30 s (entre-temps, juste « Heute nicht. »). Ensuite l'objectif indique que Berlin
+  s'arrête là dans cette version : les mini-jeux, le club, la tenue de chasseuse de vampires et les deux
+  nouveaux méchants arrivent dans les prochaines versions.
 
 ## Structure
 - `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.

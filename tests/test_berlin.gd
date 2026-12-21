@@ -75,12 +75,26 @@ func _run() -> void:
 	for i in 5: await physics_frame
 	_check(berlin._dialogue.visible and String(berlin._dialogue.lines[1][1]).contains("Heute nicht"), "le videur refuse l'entrée")
 	_check(berlin._music.playing, "on entend la techno du club")
-	# Retour au menu.
+	_check(berlin.objective.text == berlin.OBJECTIVE_GO, "avant : l'objectif dit d'aller voir le videur")
 	for i in 100:
 		if not berlin._dialogue.visible:
 			break
 		berlin._dialogue.advance()
 		await create_timer(0.05).timeout
+	_check(game.berlin_bouncer_met and berlin.objective.text == berlin.OBJECTIVE_END, "après : l'objectif dit que Berlin s'arrête là pour l'instant")
+	# Il ne refait pas son discours tout de suite : juste « Heute nicht. »
+	player.global_position = berlin.BOUNCER_POS + Vector2(40, 30)
+	for i in 3: await physics_frame
+	player.global_position = berlin.BOUNCER_POS + Vector2(8, 6)
+	for i in 3: await physics_frame
+	_check(not berlin._dialogue.visible and berlin.get_children().any(func(c): return c is Label and c.text == "Heute nicht."),
+			"pendant l'attente, il répond juste « Heute nicht. »")
+	# Toutes les quelques secondes, il refoule le premier de la file ; la file reste pleine.
+	var front: Node2D = berlin._clubbers[0]
+	berlin._bouncer_timers(berlin.REFUSE_EVERY + 0.1)
+	_check(not front in berlin._clubbers and berlin._clubbers.size() == berlin.QUEUE.size(),
+			"le videur refoule le premier de la file, un autre arrive")
+	# Retour au menu.
 	berlin._on_menu()
 	for i in 5: await process_frame
 	_check(current_scene.name == "Menu" and current_scene.status("berlin") == "en construction", "retour au menu")
@@ -88,6 +102,7 @@ func _run() -> void:
 	game.crew_plushies = {}
 	game.crew_barbu = false
 	game.berlin_position = null
+	game.berlin_bouncer_met = false
 	game.save_game(false)
 	print("Test Berlin : %s" % ("OK" if _errors == 0 else "%d erreur(s)" % _errors))
 	quit(1 if _errors > 0 else 0)
