@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c0poif6e1ukfh"
-path="res://.godot/imported/hein.wav-8bf7b2aa5a6e183c072e4e9e1a5174bb.sample"
+uid="uid://bsmp8yaromr1"
+path="res://.godot/imported/bretagne.wav-fac3368eab6e7dc91baabe187a8b182c.sample"
 
 [deps]
 
-source_file="res://assets/sounds/hein.wav"
-dest_files=["res://.godot/imported/hein.wav-8bf7b2aa5a6e183c072e4e9e1a5174bb.sample"]
+source_file="res://assets/sounds/bretagne.wav"
+dest_files=["res://.godot/imported/bretagne.wav-fac3368eab6e7dc91baabe187a8b182c.sample"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eu462ljy5efn"
-path="res://.godot/imported/vamp_raver.png-f4b509bacf20f8afc3c022ac592ed88a.ctex"
+uid="uid://cmxbd3lamfcid"
+path="res://.godot/imported/vamp_alex.png-9d2752104cbcbb7d3fd0db19ffcb2e4f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/vamp_raver.png"
-dest_files=["res://.godot/imported/vamp_raver.png-f4b509bacf20f8afc3c022ac592ed88a.ctex"]
+source_file="res://assets/sprites/vamp_alex.png"
+dest_files=["res://.godot/imported/vamp_alex.png-9d2752104cbcbb7d3fd0db19ffcb2e4f.ctex"]
 
 [params]
 

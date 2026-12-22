@@ -1,10 +1,11 @@
 extends MiniGame
 ## Mini-jeu « Le vestiaire » : les vampires arrivent ! Faire glisser chaque pièce de la tenue de chasseuse
-## au bon endroit sur l'héroïne : lunettes noires, manteau de cuir, sabre dans le dos, bottes. Vite !
+## au bon endroit sur l'héroïne : lunettes noires, manteau de cuir, bottes, et en dernier le sabre dans le dos
+## (pas de sabre tant qu'elle n'est pas changée). Vite !
 
 const HERO := preload("res://assets/sprites/hero.png")
 const HUNTER := preload("res://assets/sprites/hero_hunter.png")
-const ITEMS := ["lunettes", "manteau", "sabre", "bottes"]
+const ITEMS := ["lunettes", "manteau", "bottes", "sabre"]
 const NAMES := {"lunettes": "Lunettes noires", "manteau": "Manteau de cuir", "sabre": "Sabre", "bottes": "Bottes"}
 ## Place de chaque pièce sur l'héroïne, en fraction de son image (0 à 1).
 const ZONES := {"lunettes": Vector2(0.5, 0.3), "manteau": Vector2(0.5, 0.66), "sabre": Vector2(0.95, 0.12), "bottes": Vector2(0.5, 0.94)}
@@ -16,11 +17,12 @@ var elapsed := 0.0
 var dragging := ""
 var drag_pos := Vector2.ZERO
 var _shake := 0.0
+var _note := 0.0                   # « D'abord la tenue ! » affiché encore ce temps-là
 
 
 func _ready() -> void:
 	super()
-	setup("Le vestiaire", "Les vampires arrivent ! Fais glisser chaque pièce de ta tenue au bon endroit, vite !")
+	setup("Le vestiaire", "Les vampires arrivent ! Fais glisser chaque pièce de ta tenue au bon endroit, le sabre en dernier. Vite !")
 
 
 func hero_rect() -> Rect2:
@@ -52,10 +54,23 @@ func _gui_input(event: InputEvent) -> void:
 		drag_pos = event.position
 
 
-## Lâche une pièce ici : "placed" (à sa place), "wrong" (sur une autre place : erreur), ou "off" (à côté).
+## Lunettes, manteau et bottes sont en place : elle est changée, le sabre peut aller dans son dos.
+func dressed() -> bool:
+	for item in ITEMS:
+		if item != "sabre" and not placed.has(item):
+			return false
+	return true
+
+
+## Lâche une pièce ici : "placed" (à sa place), "wrong" (sur une autre place : erreur), "off" (à côté),
+## ou "early" (le sabre avant d'être changée : il revient, sans erreur).
 func drop(item: String, pos: Vector2) -> String:
 	if placed.has(item) or finished:
 		return "off"
+	if item == "sabre" and not dressed():  # le sabre se porte sur la tenue : il revient au vestiaire
+		_note = 1.5
+		Sfx.play("blip")
+		return "early"
 	if pos.distance_to(zone_center(item)) <= ZONE_RADIUS:
 		placed[item] = true
 		Sfx.play("clink" if item != "sabre" else "slash", 0.1)
@@ -73,6 +88,7 @@ func drop(item: String, pos: Vector2) -> String:
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta)
+	_note = maxf(0.0, _note - delta)
 	if not finished:
 		elapsed += delta
 	queue_redraw()
@@ -111,11 +127,14 @@ func _draw_game() -> void:
 		if placed.size() < ITEMS.size():
 			_draw_item(item, zone_center(item))
 	for item in ITEMS:
-		if not placed.has(item):
+		if not placed.has(item) and (item != "sabre" or dressed()):
 			draw_arc(zone_center(item), ZONE_RADIUS, 0, TAU, 20, Color(1, 1, 1, 0.25 + 0.2 * sin(elapsed * 5.0)), 1.0)
 	if dragging != "":
 		_draw_item(dragging, drag_pos)
 	draw_string(font, Vector2(size.x - 70, 60), "%d s" % int(elapsed), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.4, 0.4) if elapsed > 12.0 else Color.WHITE)
+	if _note > 0.0:
+		draw_string(font, Vector2(hero_rect().position.x - 40, hero_rect().end.y + 12), "Le sabre en dernier : d'abord la tenue !",
+				HORIZONTAL_ALIGNMENT_CENTER, hero_rect().size.x + 80, 9, Color(1.0, 0.85, 0.4))
 	if errors > 0:
 		draw_string(font, Vector2(size.x - 70, 76), "Erreurs : %d" % errors, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.6, 0.6))
 

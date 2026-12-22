@@ -7,7 +7,7 @@ const Battle := preload("res://scripts/club_battle.gd")
 const GameOver := preload("res://scripts/game_over.gd")
 const CLUBBERS := preload("res://assets/sprites/clubbers.png")
 const CLUBBERS_VAMP := preload("res://assets/sprites/clubbers_vamp.png")
-const RAVER := preload("res://assets/sprites/vamp_raver.png")
+const THIBO := preload("res://assets/sprites/vamp_thibo.png")
 const FONT := preload("res://assets/fonts/DejaVuSansMono-Bold.ttf")
 const WORLD := Vector2(512, 336)
 const BPM := 128.0
@@ -27,7 +27,7 @@ const BLOOD := Color(0.78, 0.4, 0.45)
 var battle: Node2D = null
 var dancers: Array[Sprite2D] = []
 var _dj: Sprite2D
-var _raver_idle: Sprite2D               # le raver qui attend près de la cabine (avant le combat)
+var _thibo_idle: Sprite2D               # Thibo, le raver mordu, qui attend près de la cabine (avant le combat)
 var _music: AudioStreamPlayer
 var _shade: CanvasModulate
 var _neon: Node2D
@@ -102,7 +102,7 @@ func _apply_mood() -> void:
 	_shade.color = BLOOD if invaded() else PARTY
 	_music.pitch_scale = 0.82 if invaded() else 1.0
 	_dj.texture = CLUBBERS_VAMP if invaded() else CLUBBERS
-	_raver_idle.visible = invaded() and Game.berlin_step().get("id", "") == "cloakroom"
+	_thibo_idle.visible = invaded() and Game.berlin_step().get("id", "") == "cloakroom"
 	for i in _lights.size():
 		_lights[i].color = Color(1.0, 0.15, 0.2) if invaded() else [Color(1.0, 0.3, 0.7), Color(0.3, 0.8, 1.0), Color(0.7, 1.0, 0.3)][i % 3]
 
@@ -171,12 +171,12 @@ func _place_people() -> void:
 		phones.draw_rect(Rect2(-7, -12, 3, 4), Color(0.85, 0.2, 0.3))
 		phones.draw_rect(Rect2(4, -12, 3, 4), Color(0.85, 0.2, 0.3)))
 	_dj.add_child(phones)
-	_raver_idle = Sprite2D.new()
-	_raver_idle.texture = RAVER
-	_raver_idle.offset = Vector2(0, -8)
-	_raver_idle.scale = Vector2(1.25, 1.25)
-	_raver_idle.position = Vector2(300, 96)
-	entities.add_child(_raver_idle)
+	_thibo_idle = Sprite2D.new()
+	_thibo_idle.texture = THIBO
+	_thibo_idle.offset = Vector2(0, -8)
+	_thibo_idle.scale = Vector2(1.25, 1.25)
+	_thibo_idle.position = Vector2(300, 96)
+	entities.add_child(_thibo_idle)
 	# Le barman et ses caisses de Club-Mate.
 	var barman := Sprite2D.new()
 	barman.texture = CLUBBERS
@@ -300,16 +300,16 @@ func _invasion() -> void:
 	tween.tween_property(_music, "pitch_scale", 0.82, 1.2)
 	tween.parallel().tween_property(_shade, "color", BLOOD, 1.2)
 	Sfx.play("hiss", 0.0)
-	_raver_idle.visible = true
-	_raver_idle.position = Vector2(300, 20)
-	_raver_idle.create_tween().tween_property(_raver_idle, "position", Vector2(272, 66), 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_thibo_idle.visible = true
+	_thibo_idle.position = Vector2(300, 20)
+	_thibo_idle.create_tween().tween_property(_thibo_idle, "position", Vector2(272, 66), 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.8).timeout
 	Sfx.play("bite", 0.0)
 	_dj.texture = CLUBBERS_VAMP
 	bubble(_dj, "CHOMP !", Color(1.0, 0.4, 0.4))
-	_raver_idle.create_tween().tween_property(_raver_idle, "position", Vector2(300, 96), 0.4)
+	_thibo_idle.create_tween().tween_property(_thibo_idle, "position", Vector2(300, 96), 0.4)
 	await say([
-		["LE RAVER MORDU", "Peace, love… and BITES ! La piste est à nous !"],
+		["THIBO", "Peace, love… and BITES ! Moi c'est Thibo, et la piste est à nous !"],
 		["LE DJ", "Mmmh… soif… de… Club-Mate… et de SANG…"],
 		["TOI", "Des vampires ! Et je suis en t-shirt. Il me faut ma tenue de chasseuse… au vestiaire !"],
 	])
@@ -319,11 +319,11 @@ func _invasion() -> void:
 
 ## Le combat commence (fresh : juste après le vestiaire ; sinon, on revient en pleine bataille).
 func _begin_fight(fresh: bool) -> void:
-	_raver_idle.visible = false
+	_thibo_idle.visible = false
 	battle = Battle.new()
 	add_child(battle)
 	battle.setup(self, player, dancers, WALK)
-	battle.spawn("raver", Vector2(300, 96))
+	battle.spawn("thibo", Vector2(300, 96))
 	battle.phase_changed.connect(_on_phase)
 	battle.won.connect(_on_won)
 	battle.lost.connect(_on_lost)
@@ -344,7 +344,7 @@ func _begin_fight(fresh: bool) -> void:
 	battle.paused = true
 	var lines: Array = [["TOI", "Lunettes noires, manteau de cuir, sabre. À nous deux, les vampires !"]] if fresh \
 			else [["", "La nuit des vampires continue…"]]
-	lines.append(["", "Touche « Sabre » près d'un fêtard mordu pour le guérir, et frappe le Raver mordu ! Si tous les fêtards sont mordus, c'est perdu."])
+	lines.append(["", "Touche « Sabre » près d'un fêtard mordu pour le guérir, et frappe Thibo, le raver mordu ! Si tous les fêtards sont mordus, c'est perdu."])
 	if Game.crew_barbu or not Game.crew_plushies.is_empty():
 		lines.append(["", "Ta bande t'aide : elle guérit les fêtards mordus tout près d'elle."])
 	await say(lines)
@@ -353,26 +353,28 @@ func _begin_fight(fresh: bool) -> void:
 
 func _on_phase(phase: String) -> void:
 	match phase:
-		"apotheker":
+		"alex":
 			await say([
-				["LE RAVER MORDU", "Aïe ! Mon flow… Je me tire !"],
-				["", "Le raver se change en chauve-souris et s'envole par une bouche d'aération."],
+				["THIBO", "Aïe ! Mon flow… Je me tire !"],
+				["", "Thibo se change en chauve-souris et s'envole par une bouche d'aération."],
 				["???", "Wer braucht Pillen ? Qui veut une pilule ? Pilules de nuit éternelle, pas chères !"],
-				["DER APOTHEKER", "Der Apotheker, pour vous servir. Une pilule, et la fête ne finit JAMAIS !"],
+				["ALEX DER APOTHEKER", "Alex der Apotheker, pour vous servir. Une pilule, et la fête ne finit JAMAIS !"],
 				["TOI", "Ce type en culotte de peau distribue des pilules de vampire ! Arrête-le !"],
 			])
-			battle.spawn("apotheker", Vector2(256, 300))
+			battle.spawn("alex", Vector2(256, 300))
 			battle.paused = false
-		"hein":
+		"nouknouk":
 			await say([
-				["DER APOTHEKER", "Aïe, aïe ! Au secours ! Madame, venez m'aider !"],
-				["MADAME « HEIN ? »", "HEIN ?!"],
-				["TOI", "Elle le protège ! Il faut d'abord la faire taire, elle…"],
+				["ALEX DER APOTHEKER", "Aïe, aïe ! Au secours ! Nouknouk, mein Schatz, viens m'aider !"],
+				["NOUKNOUK", "BRETAGNE INDÉPENDANTE !"],
+				["TOI", "Sa femme ! Elle le protège… Il faut d'abord la faire taire, elle."],
 			])
-			battle.spawn("hein", Vector2(140, 260))
+			battle.spawn("nouknouk", Vector2(140, 260))
 			battle.paused = false
-		"hein_down":
+		"nouknouk_down":
 			bubble(player, "Plus de bouclier !", Color(0.6, 1.0, 0.6))
+			if battle.alive("alex"):
+				bubble(battle.villains["alex"]["node"], "Nouknouk ?!", Color(1.0, 0.9, 0.5))
 
 
 func _on_won() -> void:
@@ -382,9 +384,9 @@ func _on_won() -> void:
 	tween.tween_property(_music, "pitch_scale", 1.0, 1.5)
 	tween.parallel().tween_property(_shade, "color", PARTY, 1.5)
 	await say([
-		["DER APOTHEKER", "Meine Pillen ! Mes pilules ! Vous n'avez pas fini d'entendre parler de moi !"],
-		["", "Le pharmacien se change en chauve-souris et disparaît dans la fumée."],
-		["LE DJ", "Hein ? Où suis-je ? Pourquoi j'ai envie de Club-Mate ?"],
+		["ALEX DER APOTHEKER", "Meine Pillen ! Mes pilules ! Vous n'avez pas fini d'entendre parler de moi !"],
+		["", "Alex se change en chauve-souris et disparaît dans la fumée. Au loin, on entend : « Bretagne indépendante !… »"],
+		["LE DJ", "Quoi ? Où suis-je ? Pourquoi j'ai envie de Club-Mate ?"],
 		["TOI", "La nuit est sauvée. Et maintenant… on DANSE !"],
 	])
 	if Game.crew_barbu:

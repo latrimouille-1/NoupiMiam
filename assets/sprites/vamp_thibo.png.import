@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn380jt1b6pf"
-path="res://.godot/imported/vamp_hein.png-c30363066f5d19ecc73a3a694fb4110c.ctex"
+uid="uid://baf6tckfp3xb3"
+path="res://.godot/imported/vamp_thibo.png-224ef25988d7696bfde46d8bf84095e8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/vamp_hein.png"
-dest_files=["res://.godot/imported/vamp_hein.png-c30363066f5d19ecc73a3a694fb4110c.ctex"]
+source_file="res://assets/sprites/vamp_thibo.png"
+dest_files=["res://.godot/imported/vamp_thibo.png-224ef25988d7696bfde46d8bf84095e8.ctex"]
 
 [params]
 

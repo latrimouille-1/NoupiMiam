@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b58hphqt5xkre"
-path="res://.godot/imported/vamp_apotheker.png-ab2b00bd59614a2fec4d918d0a630fe5.ctex"
+uid="uid://diiisp6k7fc50"
+path="res://.godot/imported/vamp_nouknouk.png-cfc4225faf197ae796bc8ac91532f731.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/vamp_apotheker.png"
-dest_files=["res://.godot/imported/vamp_apotheker.png-ab2b00bd59614a2fec4d918d0a630fe5.ctex"]
+source_file="res://assets/sprites/vamp_nouknouk.png"
+dest_files=["res://.godot/imported/vamp_nouknouk.png-cfc4225faf197ae796bc8ac91532f731.ctex"]
 
 [params]
 

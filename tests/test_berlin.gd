@@ -110,7 +110,7 @@ func _run() -> void:
 	_check(game.club_position != null, "le club est sauvegardé après l'arrivée")
 	await _play_step(club, "dance", 2)
 	await _play_step(club, "dj", 3)
-	await create_timer(1.2).timeout  # le raver tombe du plafond, puis il parle
+	await create_timer(1.2).timeout  # Thibo tombe du plafond, puis il parle
 	await _skip(club)
 	_check(club.invaded() and club._dj.texture == club.CLUBBERS_VAMP, "après les platines : l'invasion, le DJ est mordu")
 	_check(club.objective.text.begins_with("Étape 6/7"), "objectif : le vestiaire")
@@ -137,8 +137,8 @@ func _run() -> void:
 		elif not battle.paused:
 			_bot(club, battle, shield)
 		await process_frame
-	_check(phases == ["apotheker", "hein", "hein_down"], "les phases : le pharmacien, Madame « Hein ? », puis elle tombe (%s)" % [phases])
-	_check(shield[0], "le pharmacien est protégé tant que Madame « Hein ? » est là")
+	_check(phases == ["alex", "nouknouk", "nouknouk_down"], "les phases : Alex der Apotheker, sa femme Nouknouk, puis elle tombe (%s)" % [phases])
+	_check(shield[0], "Alex est protégé tant que Nouknouk est là")
 	_check(won[0] and battle.saved_count() == club.dancers.size(), "combat gagné, tous les fêtards guéris")
 	await _skip(club)
 	await create_timer(1.6).timeout
@@ -228,19 +228,19 @@ func _bot(club: Node, battle: Node2D, shield: Array) -> void:
 			target = c["node"]
 			break
 	if target == null:
-		for id in ["raver", "hein", "apotheker"]:
+		for id in ["thibo", "nouknouk", "alex"]:
 			if battle.alive(id):
 				target = battle.villains[id]["node"]
 				break
 	if target == null:
 		return
-	if battle.alive("hein") and battle.alive("apotheker") and not shield[0]:
-		var hp: int = battle.villains["apotheker"]["hp"]
-		club.player.global_position = battle.villains["apotheker"]["node"].position + Vector2(-10, 0)
+	if battle.alive("nouknouk") and battle.alive("alex") and not shield[0]:
+		var hp: int = battle.villains["alex"]["hp"]
+		club.player.global_position = battle.villains["alex"]["node"].position + Vector2(-10, 0)
 		battle._slash_cd = 0.0
 		battle.stunned = 0.0
 		battle.slash()
-		shield[0] = battle.villains["apotheker"]["hp"] == hp
+		shield[0] = battle.villains["alex"]["hp"] == hp
 		return
 	club.player.global_position = target.position + Vector2(-10, 0)
 	battle.slash()

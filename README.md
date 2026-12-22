@@ -2,7 +2,7 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
-## Version actuelle (v0.16)
+## Version actuelle (v0.16.1)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
   garde sa sauvegarde.
@@ -123,20 +123,22 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
   4. **La piste de danse** (« Danser ») : jeu de rythme à 3 couloirs sur la techno du club (128 BPM).
   5. **Les platines** (« Mixer ») : le DJ te laisse les platines ; caler la vitesse du disque de droite sur celui
      de gauche (curseur de pitch), puis « Enchaîner », trois disques.
-  - L'invasion : la lumière vire au rouge, la musique ralentit, le **Raver mordu** (cheveux en bataille, barbe,
+  - L'invasion : la lumière vire au rouge, la musique ralentit, **Thibo**, le raver mordu (cheveux en bataille, barbe,
     veste noire à col en mouton, signe de paix) tombe du plafond et mord le DJ : « Peace, love… and BITES ! »
-  6. **Le vestiaire** (« Se changer ») : glisser lunettes noires, manteau de cuir, sabre et bottes au bon endroit,
+  6. **Le vestiaire** (« Se changer ») : glisser lunettes noires, manteau de cuir et bottes au bon endroit, puis le
+     sabre dans le dos, en dernier (pas de sabre avant d'être changée),
      vite. L'héroïne porte ensuite la tenue de chasseuse de vampires.
   7. **La nuit des vampires** : bouton « Sabre » ; un coup guérit les fêtards mordus tout près et frappe les
      méchants. Les fêtards mordus mordent les autres. Si tous sont mordus : écran « NUIT ÉTERNELLE »
      (« Réessayer le combat » ou « Rejouer Berlin »).
-     - Le Raver mordu mord les fêtards ; touché, il se change en chauve-souris et file mordre plus loin.
-     - Vaincu, il laisse la place à **Der Apotheker** (chemise à carreaux rouges, culotte de peau, chaussettes
+     - Thibo mord les fêtards ; touché, il se change en chauve-souris et file mordre plus loin.
+     - Vaincu, il laisse la place à **Alex der Apotheker** (chemise à carreaux rouges, culotte de peau, chaussettes
        blanches) qui lance de loin des pilules de nuit éternelle aux fêtards et recule quand on approche.
-     - Presque vaincu, il appelle **Madame « Hein ? »** (carré blond cendré, lunettes ovales) : tant qu'elle est
-       là, il est protégé ; elle avance vers l'héroïne et crie « Hein ?! », une onde qui repousse et étourdit.
+     - Presque vaincu, il appelle sa femme **Nouknouk** (carré blond cendré, lunettes ovales) : tant qu'elle est
+       là, il est protégé ; elle avance vers l'héroïne et crie « Bretagne indépendante ! » (sur un air de
+       biniou), une onde qui repousse et étourdit.
      - Le Barbu (toutes les 5 s) et les peluches (toutes les 9 s) guérissent les fêtards mordus près d'eux.
-     - Victoire : le pharmacien s'enfuit (« Meine Pillen ! »), la fête reprend, tableau des étoiles des 6
+     - Victoire : Alex s'enfuit (« Meine Pillen ! »), la fête reprend, tableau des étoiles des 6
        mini-jeux, avec « Continuer la fête », « Rejouer Berlin » et « Menu ».
 - Le menu montre l'étape de Berlin (ou les étoiles) et reprend au club si l'on y est déjà entré.
 

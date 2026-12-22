@@ -177,6 +177,8 @@ func _test_cloakroom() -> void:
 	var game := _open(Cloakroom)
 	_check(game.drop("bottes", game.zone_center("lunettes")) == "wrong" and game.errors == 1, "vestiaire : bottes sur les yeux, erreur")
 	_check(game.drop("bottes", Vector2(2, 2)) == "off" and game.errors == 1, "vestiaire : lâchée à côté, sans erreur")
+	_check(game.drop("sabre", game.zone_center("sabre")) == "early" and not game.placed.has("sabre") and game.errors == 1,
+			"vestiaire : pas de sabre dans le dos avant d'être changée")
 	for item in Cloakroom.ITEMS:
 		_check(game.drop(item, game.zone_center(item)) == "placed", "vestiaire : %s en place" % item)
 	_check(game.finished and game.stars == 2, "vestiaire : une erreur, 2 étoiles")
