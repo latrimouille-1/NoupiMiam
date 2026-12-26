@@ -2,6 +2,8 @@
 
 Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de lait.
 
+Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
+
 ## Version actuelle (v0.16.1)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
