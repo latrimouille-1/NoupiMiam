@@ -141,7 +141,7 @@ func setup(table_point: Vector2, nest_points: Array, guardian_ids: Array, arrow_
 	waves_enabled = with_waves
 	egg_point = egg
 	for i in nest_points.size():
-		nests.append({"pos": nest_points[i], "hp": NEST_HP, "timer": 1.0 + i * 1.0})
+		nests.append({"pos": nest_points[i], "hp": Game.tough(NEST_HP), "timer": (1.0 + i * 1.0) / Game.threat()})
 	for id in Plushies.ORDER:
 		_plush_textures[id] = Plushies.texture(id)
 	for i in mini(guardian_ids.size(), GUARD_SPOTS.size()):
@@ -331,10 +331,10 @@ func _update_phase(delta: float) -> void:
 						call_captain()
 		"waves":
 			var wave: Dictionary = WAVES[wave_index]
-			if _wave_spawned < wave["count"]:
+			if _wave_spawned < wave_count(wave):
 				_wave_timer -= delta
 				if _wave_timer <= 0.0:
-					_wave_timer = wave["interval"]
+					_wave_timer = wave["interval"] / Game.threat()
 					_wave_spawned += 1
 					spawn_pigeon(wave["kind"], _sky_point())
 			elif not _has_enemies() and _wait(delta, WAVE_PAUSE):
@@ -347,13 +347,13 @@ func _update_phase(delta: float) -> void:
 			if captain != null and captain["state"] != "flee":
 				_escort_timer -= delta
 				if _escort_timer <= 0.0:
-					_escort_timer = ESCORT_INTERVAL
-					if pigeons.size() < MAX_PIGEONS:
+					_escort_timer = ESCORT_INTERVAL / Game.threat()
+					if pigeons.size() < max_pigeons():
 						spawn_pigeon("corsaire", _sky_point())
 				if captain.get("dizzy", 0.0) > 0.0:
 					captain["dizzy"] -= delta
 					if captain["dizzy"] <= 0.0:  # il reprend ses esprits
-						captain["hp"] = 3
+						captain["hp"] = Game.tough(3)
 						_effect("text", captain["pos"] + Vector2(0, -18), 1.0, "Il se réveille !")
 
 
@@ -407,9 +407,26 @@ func _update_nests(delta: float) -> void:
 	for nest in nests:
 		nest["timer"] -= delta
 		if nest["timer"] <= 0.0:
-			nest["timer"] = NEST_INTERVAL
-			if pigeons.size() < MAX_PIGEONS:
+			nest["timer"] = NEST_INTERVAL / Game.threat()
+			if pigeons.size() < max_pigeons():
 				spawn_pigeon("astro" if randf() < 0.35 else "corsaire", nest["pos"])
+
+
+# --- Difficulté (Game.difficulty) : en « normal », ce sont les constantes ci-dessus. ---
+
+## Nombre de pigeons d'une vague.
+func wave_count(wave: Dictionary) -> int:
+	return maxi(3, roundi(wave["count"] * Game.threat()))
+
+
+## Pigeons en même temps au plus.
+func max_pigeons() -> int:
+	return maxi(3, roundi(MAX_PIGEONS * Game.threat()))
+
+
+## Temps avant que l'œuf d'or éclose (plus tôt quand c'est facile).
+func hatch_duration() -> float:
+	return HATCH_TIME / Game.tolerance()
 
 
 func spawn_pigeon(type: String, at: Vector2) -> Dictionary:
@@ -418,7 +435,7 @@ func spawn_pigeon(type: String, at: Vector2) -> Dictionary:
 		walker = true   # trop lourds : ils finissent toujours à pied
 	elif type in ["rapide", "voltigeur"]:
 		walker = false
-	var pigeon := {"type": type, "pos": at, "hp": KINDS[type]["hp"], "state": "fly",
+	var pigeon := {"type": type, "pos": at, "hp": Game.tough(KINDS[type]["hp"]), "state": "fly",
 			"offset": Vector2(randf_range(-10, 10), randf_range(-4, 4)), "t": randf() * TAU, "flee_dir": Vector2.UP,
 			"walker": walker, "alt": FLY_HEIGHT, "steps": 0.0, "right": false, "squash": 0.0, "spin": 0.0}
 	pigeons.append(pigeon)
@@ -459,7 +476,7 @@ func _update_pigeons(delta: float) -> void:
 		p["squash"] = maxf(0.0, p["squash"] - delta)
 		if p["squash"] > 0.0:
 			continue  # écrasé par le coup de boobs : il ne bouge plus un instant
-		var speed: float = KINDS[p["type"]]["speed"]
+		var speed: float = KINDS[p["type"]]["speed"] * Game.pace()
 		match p["state"]:
 			"fly":
 				var target: Vector2 = meal_point + p["offset"]
@@ -487,7 +504,7 @@ func _update_pigeons(delta: float) -> void:
 			"eat":
 				p["alt"] = maxf(p["alt"] - 30.0 * delta, 0.0)
 				if p.get("dizzy", 0.0) <= 0.0:  # sonné, le capitaine ne mange plus
-					meal -= KINDS[p["type"]]["eat"] * delta
+					meal -= KINDS[p["type"]]["eat"] * Game.threat() * delta
 			"flee":
 				p["alt"] = minf(p["alt"] + 30.0 * delta, FLY_HEIGHT)
 				p["right"] = p["flee_dir"].x > 0.0
@@ -515,7 +532,7 @@ func damage(p: Dictionary, amount: int) -> void:
 			return
 		p["hp"] = maxi(1, p["hp"] - amount)
 		if p["hp"] == 1:
-			p["dizzy"] = DIZZY_TIME
+			p["dizzy"] = DIZZY_TIME * Game.tolerance()
 			_effect("text", p["pos"] + Vector2(0, -20), 1.4, "Sonné !")
 			Sfx.play("coo", 0.1)
 		return
@@ -587,7 +604,7 @@ func _hit(target: Dictionary) -> void:
 		return
 	if target["state"] == "flee":
 		return
-	if target["type"] == "voltigeur" and randf() < DODGE_CHANCE:
+	if target["type"] == "voltigeur" and randf() < DODGE_CHANCE * Game.threat():
 		_effect("text", target["pos"] + Vector2(0, -14), 0.7, "Esquive !")
 		return
 	Sfx.play("hit")
@@ -703,8 +720,8 @@ func _update_egg(delta: float) -> void:
 		return
 	hatch_time += delta
 	if camp != null:
-		camp.egg_progress = clampf(hatch_time / HATCH_TIME, 0.0, 1.0)
-	if hatch_time >= HATCH_TIME:
+		camp.egg_progress = clampf(hatch_time / hatch_duration(), 0.0, 1.0)
+	if hatch_time >= hatch_duration():
 		paused = true
 		egg_hatching.emit()
 
@@ -728,7 +745,7 @@ func hug() -> bool:
 	if not can_hug() or _hug_cooldown > 0.0:
 		return false
 	_hug_cooldown = HUG_COOLDOWN
-	barbu["battery"] = minf(100.0, barbu["battery"] + HUG_CHARGE)
+	barbu["battery"] = minf(100.0, barbu["battery"] + HUG_CHARGE * Game.tolerance())
 	barbu["hug"] = 0.4
 	_effect("heart", barbu["pos"] + Vector2(randf_range(-6, 6), -18), 0.9)
 	_effect("heart", player.global_position + Vector2(randf_range(-6, 6), -18), 0.9)
@@ -751,7 +768,7 @@ func _update_barbu(delta: float) -> void:
 	barbu["cooldown"] = maxf(0.0, barbu["cooldown"] - delta)
 	if not barbu["active"]:
 		return
-	barbu["battery"] -= BATTERY_DRAIN * delta
+	barbu["battery"] -= BATTERY_DRAIN / Game.tolerance() * delta
 	if barbu["battery"] <= 0.0:
 		barbu["battery"] = 0.0
 		barbu["active"] = false
@@ -813,7 +830,7 @@ func _draw() -> void:
 		for k in nest["hp"]:  # points de vie du nid
 			draw_rect(Rect2(nest["pos"] + Vector2(-5 + k * 4, 4), Vector2(3, 2)), Color(1.0, 0.85, 0.3))
 	if egg_point != null:  # l'œuf qui couve : sa jauge d'éclosion
-		var k := clampf(hatch_time / HATCH_TIME, 0.0, 1.0)
+		var k := clampf(hatch_time / hatch_duration(), 0.0, 1.0)
 		var bar := Rect2(egg_point + Vector2(-8, -16), Vector2(16, 3))
 		draw_rect(bar.grow(1), Color(0.13, 0.12, 0.2, 0.9))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), Color(1.0, 0.82, 0.25))

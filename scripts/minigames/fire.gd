@@ -63,9 +63,9 @@ func simulate(delta: float) -> void:
 			var idle_before := maxf(0.0, _since_spark - DECAY_DELAY)
 			_since_spark += delta
 			var idle := maxf(0.0, _since_spark - DECAY_DELAY) - idle_before
-			charge = maxf(0.0, charge - SPARK_DECAY * idle)
+			charge = maxf(0.0, charge - SPARK_DECAY / Game.tolerance() * idle)
 		Phase.BLOW:
-			flame = clampf(flame + (BLOW_RISE if blowing else -FLAME_DROP) * delta, 0.0, 1.0)
+			flame = clampf(flame + (BLOW_RISE if blowing else -FLAME_DROP) * Game.pace() * delta, 0.0, 1.0)
 			if flame >= ZONE.x and flame <= ZONE.y:
 				in_zone_time += delta
 			else:
@@ -73,7 +73,7 @@ func simulate(delta: float) -> void:
 			if flame >= 1.0:  # trop soufflé : la braise s'éparpille un peu
 				flame = 0.6
 				Sfx.play("flint")
-			if in_zone_time >= CATCH_TIME:
+			if in_zone_time >= CATCH_TIME / Game.tolerance():
 				_end()
 	for spark in _sparks:
 		spark[0] += spark[1] * delta
@@ -103,7 +103,7 @@ func rub(dx: float) -> void:
 	var dir := 1 if dx > 0.0 else -1
 	if dir != _rub_dir:
 		if _rub_len >= MIN_RUB:
-			charge += SPARK_PER_RUB
+			charge += SPARK_PER_RUB * Game.tolerance()
 			_since_spark = 0.0
 			_spark_burst()
 			Sfx.play("flint")
@@ -172,7 +172,7 @@ func _draw_game() -> void:
 				Color(0.55, 1.0, 0.45))
 		draw_rect(gauge, Color.WHITE, false, 1.0)
 		draw_string(font, Vector2(gauge.position.x - 16, gauge.position.y - 4), "Flamme", HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
-		_draw_gauge(Rect2(center.x - 80, size.y - 52, 160, 8), in_zone_time / CATCH_TIME, "Le feu prend",
+		_draw_gauge(Rect2(center.x - 80, size.y - 52, 160, 8), in_zone_time / (CATCH_TIME / Game.tolerance()), "Le feu prend",
 				Color(0.55, 1.0, 0.45))
 	for spark in _sparks:
 		draw_rect(Rect2(spark[0], Vector2(2, 2)), Color(1.0, 0.9, 0.3, clampf(spark[2] * 2.0, 0.0, 1.0)))

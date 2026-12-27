@@ -12,7 +12,7 @@ const PAUSE := 0.45
 
 var marker := 0.0
 var direction := 1.0
-var speed := START_SPEED
+var speed := START_SPEED * Game.pace()
 var zone_center := 0.5
 var hits: Array[int] = []  # points de chaque branche : 2, 1 ou 0
 var _pause := 0.0
@@ -63,9 +63,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 static func hit_points(offset: float) -> int:
-	if absf(offset) <= PERFECT_HALF:
+	if absf(offset) <= PERFECT_HALF * Game.tolerance():
 		return 2
-	if absf(offset) <= GOOD_HALF:
+	if absf(offset) <= GOOD_HALF * Game.tolerance():
 		return 1
 	return 0
 
@@ -86,7 +86,7 @@ func hit() -> void:
 		_:
 			_feedback = "Elle penche un peu…"
 			_feedback_color = Color(1.0, 0.45, 0.4)
-	speed += SPEED_STEP
+	speed += SPEED_STEP * Game.pace()
 	if hits.size() >= BRANCHES:
 		var total := 0
 		for h in hits:
@@ -123,10 +123,10 @@ func _draw_game() -> void:
 	# La barre de visée.
 	var bar := Rect2(center.x - 120, size.y - 66, 240, 12)
 	draw_rect(bar, Color(0.2, 0.2, 0.25))
-	draw_rect(Rect2(bar.position.x + (zone_center - GOOD_HALF) * bar.size.x, bar.position.y,
-			GOOD_HALF * 2.0 * bar.size.x, bar.size.y), Color(0.35, 0.6, 0.3))
-	draw_rect(Rect2(bar.position.x + (zone_center - PERFECT_HALF) * bar.size.x, bar.position.y,
-			PERFECT_HALF * 2.0 * bar.size.x, bar.size.y), Color(0.55, 1.0, 0.45))
+	draw_rect(Rect2(bar.position.x + (zone_center - GOOD_HALF * Game.tolerance()) * bar.size.x, bar.position.y,
+			GOOD_HALF * Game.tolerance() * 2.0 * bar.size.x, bar.size.y), Color(0.35, 0.6, 0.3))
+	draw_rect(Rect2(bar.position.x + (zone_center - PERFECT_HALF * Game.tolerance()) * bar.size.x, bar.position.y,
+			PERFECT_HALF * Game.tolerance() * 2.0 * bar.size.x, bar.size.y), Color(0.55, 1.0, 0.45))
 	draw_rect(bar, Color.WHITE, false, 1.0)
 	var mx := bar.position.x + marker * bar.size.x
 	draw_colored_polygon(PackedVector2Array([Vector2(mx - 5, bar.position.y - 8), Vector2(mx + 5, bar.position.y - 8),

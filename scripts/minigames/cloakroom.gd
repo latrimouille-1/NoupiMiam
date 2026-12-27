@@ -34,6 +34,11 @@ func zone_center(item: String) -> Vector2:
 	return r.position + ZONES[item] * r.size
 
 
+## Taille des places sur l'héroïne (un peu plus grandes quand c'est facile, sans se chevaucher).
+func zone_radius() -> float:
+	return ZONE_RADIUS * minf(Game.tolerance(), 1.4)
+
+
 func tray_rect(i: int) -> Rect2:
 	return Rect2(14, 52 + i * 30, 96, 26)
 
@@ -71,14 +76,14 @@ func drop(item: String, pos: Vector2) -> String:
 		_note = 1.5
 		Sfx.play("blip")
 		return "early"
-	if pos.distance_to(zone_center(item)) <= ZONE_RADIUS:
+	if pos.distance_to(zone_center(item)) <= zone_radius():
 		placed[item] = true
 		Sfx.play("clink" if item != "sabre" else "slash", 0.1)
 		if placed.size() == ITEMS.size():
 			_end()
 		return "placed"
 	for other in ITEMS:
-		if other != item and pos.distance_to(zone_center(other)) <= ZONE_RADIUS:
+		if other != item and pos.distance_to(zone_center(other)) <= zone_radius():
 			errors += 1
 			_shake = 0.3
 			Sfx.play("oops")
@@ -95,9 +100,10 @@ func _process(delta: float) -> void:
 
 
 static func stars_for(error_count: int, seconds: float) -> int:
-	if error_count == 0 and seconds <= 12.0:
+	var k := Game.tolerance()
+	if error_count == 0 and seconds <= 12.0 * k:
 		return 3
-	if error_count <= 2 and seconds <= 22.0:
+	if error_count <= 2 and seconds <= 22.0 * k:
 		return 2
 	return 1
 
@@ -128,7 +134,7 @@ func _draw_game() -> void:
 			_draw_item(item, zone_center(item))
 	for item in ITEMS:
 		if not placed.has(item) and (item != "sabre" or dressed()):
-			draw_arc(zone_center(item), ZONE_RADIUS, 0, TAU, 20, Color(1, 1, 1, 0.25 + 0.2 * sin(elapsed * 5.0)), 1.0)
+			draw_arc(zone_center(item), zone_radius(), 0, TAU, 20, Color(1, 1, 1, 0.25 + 0.2 * sin(elapsed * 5.0)), 1.0)
 	if dragging != "":
 		_draw_item(dragging, drag_pos)
 	draw_string(font, Vector2(size.x - 70, 60), "%d s" % int(elapsed), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.4, 0.4) if elapsed > 12.0 else Color.WHITE)

@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.get_node("Game").save_path = "user://test_save.json"
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	Battle = load("res://scripts/battle.gd")
 	_hero = Node2D.new()
 	root.add_child(_hero)

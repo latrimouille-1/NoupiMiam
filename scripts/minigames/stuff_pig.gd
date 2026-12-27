@@ -36,9 +36,10 @@ func errors() -> int:
 
 
 static func stars_for(error_count: int, seconds: float) -> int:
-	if error_count <= 1 and seconds <= 24.0:
+	var k := Game.tolerance()
+	if error_count <= 1 and seconds <= 24.0 * k:
 		return 3
-	if error_count <= 3 and seconds <= 40.0:
+	if error_count <= 3 and seconds <= 40.0 * k:
 		return 2
 	return 1
 
@@ -97,7 +98,7 @@ func release(pos: Vector2) -> void:
 	if spoon == null:
 		return
 	spoon = null
-	if pos.distance_to(slit_center()) <= DROP_RADIUS:
+	if pos.distance_to(slit_center()) <= DROP_RADIUS * minf(Game.tolerance(), 1.5):
 		filled += 1
 		_squish = 0.25
 		Sfx.play("stuff")
@@ -113,7 +114,7 @@ func _touch_stitch(pos: Vector2, count_misses: bool) -> void:
 	var points := stitch_points()
 	if sewn >= points.size():
 		return
-	if pos.distance_to(points[sewn]) <= STITCH_RADIUS:
+	if pos.distance_to(points[sewn]) <= STITCH_RADIUS * minf(Game.tolerance(), 1.5):
 		sewn += 1
 		Sfx.play("brush", 0.15)
 		if sewn >= points.size():
@@ -123,7 +124,7 @@ func _touch_stitch(pos: Vector2, count_misses: bool) -> void:
 	if not count_misses:
 		return
 	for i in points.size():
-		if i != sewn and pos.distance_to(points[i]) <= STITCH_RADIUS:
+		if i != sewn and pos.distance_to(points[i]) <= STITCH_RADIUS * minf(Game.tolerance(), 1.5):
 			misses += 1  # pas le bon point : le fil fait un nœud
 			Sfx.play("oops")
 			return

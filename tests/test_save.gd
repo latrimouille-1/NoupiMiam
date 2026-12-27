@@ -15,6 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game: Node = root.get_node("Game")
 	game.save_path = TEST_SAVE
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	game.reset()
 
 	# Étape 1 en cours : branches 0 et 1 ramassées (une déposée), tige (objet 6) portée.

@@ -20,7 +20,7 @@ const PAUSE := 0.6                   ## pause entre deux cuillerées
 var spoons: Array[String] = []  # une entrée par cuillerée
 var index := 0
 var fill := 0.0
-var speed := START_SPEED
+var speed := START_SPEED * Game.pace()
 var points := 0
 var perfects := 0  # cuillerées pleines à ras bord
 var _pause := 0.0
@@ -104,7 +104,7 @@ func _judge() -> void:
 			_feedback_color = Color(1.0, 0.45, 0.4)
 			Sfx.play("stuff")
 	index += 1
-	speed += SPEED_STEP
+	speed += SPEED_STEP * Game.pace()
 	if index >= spoons.size():
 		var result := stars_for(points, spoons.size() * 2)
 		var messages := ["La marinade est un peu approximative…", "Bonne marinade !", "Dosage parfait, chef !"]

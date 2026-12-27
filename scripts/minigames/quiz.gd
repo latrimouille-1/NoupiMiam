@@ -169,7 +169,7 @@ func _next() -> void:
 		Sfx.play("step_done", 0.0, -4.0)
 		return
 	state = "question"
-	time_left = ROUNDS[q["round"]]["time"]
+	time_left = ROUNDS[q["round"]]["time"] * Game.tolerance()
 	_host_line = ""
 	_make_buttons(q["answers"])
 
@@ -263,7 +263,7 @@ func _draw_game() -> void:
 		_wrapped(q["text"], box.grow(-6), 10, Color.WHITE, 16)
 		var bar := Rect2(box.position + Vector2(0, box.size.y + 3), Vector2(box.size.x, 3))
 		draw_rect(bar, Color(1, 1, 1, 0.15))
-		var k: float = time_left / ROUNDS[q["round"]]["time"]
+		var k: float = time_left / (ROUNDS[q["round"]]["time"] * Game.tolerance())
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), GOLD if k > 0.3 else PINK)
 	elif _host_line != "":
 		var color := TEAL if state == "feedback" and last_good else (PINK if state == "feedback" else GOLD)

@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 func simulate(delta: float) -> void:
 	if showing:
 		_show_time += delta
-		if _show_time >= SHOW_TIME * sequence.size() + 0.2:
+		if _show_time >= show_time() * sequence.size() + 0.2:
 			showing = false
 			_feedback = "À toi !"
 			_feedback_color = Color.WHITE
@@ -67,8 +67,8 @@ func simulate(delta: float) -> void:
 func shown_item() -> String:
 	if not showing or _show_time < 0.0:
 		return ""
-	var i := int(_show_time / SHOW_TIME)
-	if i >= sequence.size() or fmod(_show_time, SHOW_TIME) > SHOW_TIME * 0.8:
+	var i := int(_show_time / show_time())
+	if i >= sequence.size() or fmod(_show_time, show_time()) > show_time() * 0.8:
 		return ""
 	return sequence[i]
 
@@ -172,3 +172,8 @@ func _draw_game() -> void:
 			draw_rect(rect, Color(1.0, 0.85, 0.3), false, 2.0)
 		else:
 			draw_rect(rect, Color(1, 1, 1, 0.3), false, 1.0)
+
+
+## Durée de chaque ingrédient montré (plus longue quand c'est facile).
+func show_time() -> float:
+	return SHOW_TIME / Game.pace()

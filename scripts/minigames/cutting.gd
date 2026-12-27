@@ -65,9 +65,10 @@ func _gui_input(event: InputEvent) -> void:
 
 
 static func cut_points(mean: float, worst: float) -> int:
-	if mean <= PERFECT_MEAN and worst <= PERFECT_MAX:
+	var k := Game.tolerance()
+	if mean <= PERFECT_MEAN * k and worst <= PERFECT_MAX * k:
 		return 2
-	if mean <= GOOD_MEAN and worst <= GOOD_MAX:
+	if mean <= GOOD_MEAN * k and worst <= GOOD_MAX * k:
 		return 1
 	return 0
 
@@ -114,7 +115,7 @@ func cut_stroke(points: PackedVector2Array) -> int:
 	for i in LINES.size():
 		if absf(line_x(i) - mean_x) < absf(line_x(best) - mean_x):
 			best = i
-	if absf(line_x(best) - mean_x) > ACCEPT_DISTANCE:
+	if absf(line_x(best) - mean_x) > ACCEPT_DISTANCE * Game.tolerance():
 		errors += 1
 		_scars.append([inside[0], inside[inside.size() - 1]])
 		Sfx.play("oops")

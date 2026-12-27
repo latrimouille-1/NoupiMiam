@@ -79,9 +79,9 @@ func hit(lane: int, at := -1.0) -> int:
 			if gap < best_gap:
 				best_gap = gap
 				best = i
-	if best < 0 or best_gap > GOOD * 2.0:
+	if best < 0 or best_gap > good() * 2.0:
 		return -1
-	results[best] = 2 if best_gap <= PERFECT else (1 if best_gap <= GOOD else 0)
+	results[best] = 2 if best_gap <= PERFECT * Game.tolerance() else (1 if best_gap <= good() else 0)
 	_labels.append([lane, ["Raté", "Bien", "Pile !"][results[best]], 0.0])
 	_check_end()
 	return results[best]
@@ -101,10 +101,20 @@ func _process(delta: float) -> void:
 func simulate(delta: float) -> void:
 	elapsed += delta
 	for i in CHART.size():
-		if results[i] == -1 and elapsed > note_time(i) + GOOD * 2.0:
+		if results[i] == -1 and elapsed > note_time(i) + good() * 2.0:
 			results[i] = 0
 			_labels.append([CHART[i][1], "Raté", 0.0])
 	_check_end()
+
+
+## Temps de chute d'une note (plus lent quand c'est facile).
+func fall() -> float:
+	return FALL / Game.pace()
+
+
+## Fenêtre « Bien » (plus large quand c'est facile).
+func good() -> float:
+	return GOOD * Game.tolerance()
 
 
 func score() -> int:
@@ -150,11 +160,11 @@ func _draw_game() -> void:
 		if results[i] != -1:
 			continue
 		var until := note_time(i) - elapsed
-		if until > FALL or until < -GOOD * 2.0:
+		if until > fall() or until < -good() * 2.0:
 			continue
 		var lane: int = CHART[i][1]
 		var r := lane_rect(lane)
-		var y := hit_y() - (until / FALL) * (hit_y() - r.position.y)
+		var y := hit_y() - (until / fall()) * (hit_y() - r.position.y)
 		var c := r.position.x + r.size.x / 2.0
 		draw_colored_polygon(PackedVector2Array([Vector2(c - 14, y - 6), Vector2(c + 14, y - 6), Vector2(c, y + 8)]), COLORS[lane])
 	for l in _labels:
@@ -177,6 +187,6 @@ func _draw_game() -> void:
 			draw_texture_rect_region(tex, rect, Rect2(32 if int(beat) % 2 == 0 else 0, 0, 16, 16))
 		else:
 			draw_texture_rect(tex, rect, false)
-	if elapsed < note_time(0) - FALL:
+	if elapsed < note_time(0) - fall():
 		draw_string(font, Vector2(0, 110), "Prêts ?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color.WHITE)
 	draw_string(font, Vector2(8, size.y - 8), "Points : %d" % score(), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)

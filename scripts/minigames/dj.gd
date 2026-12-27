@@ -70,7 +70,7 @@ func mix() -> float:
 		return 0.0
 	var gap := absf(right_bpm() - LEFT_BPM)
 	gaps.append(gap)
-	points += 2 if gap <= 1.0 else (1 if gap <= 3.0 else 0)
+	points += 2 if gap <= 1.0 * Game.tolerance() else (1 if gap <= 3.0 * Game.tolerance() else 0)
 	Sfx.play("scratch", 0.05)
 	record += 1
 	if record >= RECORDS:

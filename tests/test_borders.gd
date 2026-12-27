@@ -6,6 +6,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game := root.get_node("Game")
 	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	game.reset()
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 5: await physics_frame

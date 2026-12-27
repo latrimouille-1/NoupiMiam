@@ -8,12 +8,27 @@ signal progress_changed  ## un objet apporté ou un geste fait dans l'étape en 
 signal plushies_changed  ## une peluche gagnée à la pince
 signal berlin_changed    ## Berlin : une étape vient d'être terminée (ou Berlin recommence)
 signal pops_changed      ## une pièce de l'arc vient de jaillir (ou a été ramassée)
+signal difficulty_changed
 
 const Recipe := preload("res://scripts/recipe.gd")
 const Plushies := preload("res://scripts/plushies.gd")
 const BerlinStory := preload("res://scripts/berlin_story.gd")
 const SAVE_VERSION := 1
 const TOKENS_STEP := "peluches"  ## en arrivant à cette étape, on reçoit des jetons
+## Niveaux de difficulté, du plus doux au plus dur. « normal » est le jeu tel qu'il a été réglé à l'origine.
+const DIFFICULTIES := ["tres_facile", "facile", "normal", "difficile"]
+const DIFFICULTY_NAMES := {"tres_facile": "Très facile", "facile": "Facile", "normal": "Normal", "difficile": "Difficile"}
+## Réglages de chaque niveau (multiplicateurs ; 1.0 en normal) :
+## tolerance : fenêtres de rythme, zones de précision, temps donné (plus grand = plus facile) ;
+## pace : vitesse de ce qu'il faut suivre ou attraper (plus petit = plus facile) ;
+## threat : nombre, appétit et rythme des méchants (plus petit = plus facile) ;
+## toughness : points de vie des méchants (arrondis, jamais moins de 1).
+const DIFFICULTY_TUNING := {
+	"tres_facile": {"tolerance": 2.0, "pace": 0.6, "threat": 0.45, "toughness": 0.5},
+	"facile": {"tolerance": 1.5, "pace": 0.8, "threat": 0.6, "toughness": 0.7},
+	"normal": {"tolerance": 1.0, "pace": 1.0, "threat": 1.0, "toughness": 1.0},
+	"difficile": {"tolerance": 0.75, "pace": 1.2, "threat": 1.3, "toughness": 1.3},
+}
 
 var save_path := "user://save.json"  # modifiable par les tests
 var inventory: Array[String] = []  # objets portés par le joueur
@@ -24,6 +39,7 @@ var picked: Array[int] = []        # objets de l'étape en cours déjà ramassé
 var player_position = null         # Vector2 sauvegardé, ou null pour la position de départ
 var scores := {}                   # étoiles gagnées à chaque mini-jeu : id d'étape -> 1 à 3
 var sound_on := true
+var difficulty := "normal"         # un réglage : il reste quand on rejoue un niveau
 var vibration_on := true
 var tokens := 0                    # jetons pour la pince à peluches (gagnés avec les étoiles)
 var plushies := {}                 # peluches gagnées à la pince : id -> nombre (remis à zéro à chaque partie)
@@ -69,6 +85,7 @@ func save_game(track_player := true) -> void:
 		"scores": scores,
 		"player": [player_position.x, player_position.y] if player_position != null else null,
 		"sound_on": sound_on,
+		"difficulty": difficulty,
 		"vibration_on": vibration_on,
 		"tokens": tokens,
 		"plushies": plushies,
@@ -113,6 +130,9 @@ func load_game() -> bool:
 		gestures = 0  # un mini-jeu interrompu (appli fermée) se rejoue en entier
 	player_position = Vector2(data["player"][0], data["player"][1]) if data["player"] != null else null
 	sound_on = data.get("sound_on", true)
+	difficulty = data.get("difficulty", "normal")
+	if not difficulty in DIFFICULTIES:
+		difficulty = "normal"
 	vibration_on = data.get("vibration_on", true)
 	tokens = int(data.get("tokens", 0))
 	plushies = {}
@@ -186,6 +206,38 @@ func reset() -> void:
 	save_game(false)
 	inventory_changed.emit()
 	step_changed.emit()
+
+
+func set_difficulty(level: String) -> void:
+	if not level in DIFFICULTIES or level == difficulty:
+		return
+	difficulty = level
+	save_game(false)
+	difficulty_changed.emit()
+
+
+func difficulty_name() -> String:
+	return DIFFICULTY_NAMES[difficulty]
+
+
+## Fenêtres, zones et temps : multiplier ce qui aide le joueur (une tolérance, une durée).
+func tolerance() -> float:
+	return DIFFICULTY_TUNING[difficulty]["tolerance"]
+
+
+## Vitesse de ce qu'il faut suivre ou attraper (curseur, cochon, mélodie…).
+func pace() -> float:
+	return DIFFICULTY_TUNING[difficulty]["pace"]
+
+
+## Agressivité des méchants : appétit, morsures, apparitions (diviser les intervalles par ce nombre).
+func threat() -> float:
+	return DIFFICULTY_TUNING[difficulty]["threat"]
+
+
+## Points de vie d'un méchant selon la difficulté.
+func tough(hp: int) -> int:
+	return maxi(1, roundi(hp * DIFFICULTY_TUNING[difficulty]["toughness"]))
 
 
 func set_sound_on(on: bool) -> void:

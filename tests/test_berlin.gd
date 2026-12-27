@@ -13,6 +13,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game: Node = root.get_node("Game")
 	game.save_path = "user://test_save.json"
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	game.reset()
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/menu.tscn", "le jeu s'ouvre sur le menu")
 	# La bande : rien tant que le méchoui n'est pas fini, puis les peluches et le Barbu de la partie.

@@ -57,12 +57,12 @@ func tap(pos: Vector2, at := -1.0) -> int:
 		return -1
 	var now := elapsed if at < 0.0 else at
 	for i in dots.size():
-		if results[i] != -1 or pos.distance_to(dots[i]) > HIT_RADIUS:
+		if results[i] != -1 or pos.distance_to(dots[i]) > HIT_RADIUS * minf(Game.tolerance(), 1.5):
 			continue
 		var gap := absf(now - dot_time(i))
-		if gap > GOOD * 2.0:
+		if gap > good() * 2.0:
 			continue  # trop tôt : on ignore
-		results[i] = 2 if gap <= PERFECT else (1 if gap <= GOOD else 0)
+		results[i] = 2 if gap <= PERFECT * Game.tolerance() else (1 if gap <= good() else 0)
 		Sfx.play("spray", 0.1)
 		_flashes.append([dots[i], ["Raté", "Bien", "Pile !"][results[i]], 0.0])
 		_check_end()
@@ -87,10 +87,15 @@ func simulate(delta: float) -> void:
 		_last_tick = tick
 		Sfx.play("blip", 0.0, -8.0 if tick >= COUNT_IN else -2.0)
 	for i in dots.size():  # point laissé passer : raté
-		if results[i] == -1 and elapsed > dot_time(i) + GOOD * 2.0:
+		if results[i] == -1 and elapsed > dot_time(i) + good() * 2.0:
 			results[i] = 0
 			_flashes.append([dots[i], "Raté", 0.0])
 	_check_end()
+
+
+## Fenêtre « Bien » (plus large quand c'est facile).
+func good() -> float:
+	return GOOD * Game.tolerance()
 
 
 func score() -> int:

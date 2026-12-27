@@ -120,9 +120,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 static func place_points(distance: float) -> int:
-	if distance <= PERFECT_DISTANCE:
+	if distance <= PERFECT_DISTANCE * Game.tolerance():
 		return 2
-	if distance <= GOOD_DISTANCE:
+	if distance <= GOOD_DISTANCE * Game.tolerance():
 		return 1
 	return 0
 

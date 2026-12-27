@@ -4,10 +4,18 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 
 Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 
-## Version actuelle (v0.16.1)
+## Version actuelle (v0.17)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
   garde sa sauvegarde.
+- **Difficulté**, en bas du menu : Très facile, Facile, Normal (le jeu tel qu'il a été réglé jusqu'à la v0.16.1)
+  ou Difficile. Le choix est sauvegardé et vaut pour les deux niveaux ; on peut en changer à tout moment.
+  - Mini-jeux : fenêtres de rythme et zones de précision plus larges, plus de temps, curseurs et mélodies plus
+    lents (ou l'inverse en Difficile).
+  - Combats : pigeons et vampires moins nombreux, plus lents, moins voraces et moins solides ; l'œuf d'or éclot
+    plus tôt, le Barbu se recharge plus vite ; le sabre porte un peu plus loin ; le cochon court moins vite.
+  - En Facile, un joueur maladroit gagne les deux combats (testé par des robots) ; Très facile est fait pour
+    jouer l'histoire sans difficulté.
 
 ### Niveau 1 : Le Méchoui (le pré)
 - L'héroïne : une archère aux cheveux roses et lunettes rondes, t-shirt rouge.
@@ -147,7 +155,9 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 ## Structure
 - `scripts/recipe.gd` : les données du jeu (objets et étapes de la recette). On modifie une étape ici, sans toucher au reste.
 - `scripts/game.gd` : état global (sac, étape en cours, objets apportés, gestes faits) et sauvegarde
-  (`user://save.json`), chargé en autoload `Game`.
+  (`user://save.json`), chargé en autoload `Game`. Les niveaux de difficulté sont réglés dans
+  `DIFFICULTY_TUNING` (multiplicateurs : tolérance, rythme, menace, solidité) ; les mini-jeux et les combats
+  utilisent `Game.tolerance()`, `Game.pace()`, `Game.threat()` et `Game.tough()`.
 - `scripts/sfx.gd` : effets sonores et vibrations, chargé en autoload `Sfx` (`Sfx.play("pickup")`).
 - `scripts/menu.gd` (`scenes/menu.tscn`, la scène de départ) : le menu des niveaux.
 - `scripts/berlin_story.gd` : les 7 étapes de Berlin (lieu, mini-jeu, textes) ; on modifie l'histoire ici.
@@ -186,6 +196,9 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 - `tests/test_berlin.gd` : le menu, toute l'histoire de Berlin (rue, club, invasion, vestiaire), un combat gagné
   par un robot puis un combat perdu, la bande qui suit l'héroïne, les sauvegardes des deux niveaux.
 - `tests/test_berlin_minigames.gd` : les six mini-jeux de Berlin joués bien, moyennement et mal.
+- `tests/test_difficulty.gd` : le choix de la difficulté (menu, sauvegarde), puis le niveau Facile (et Très facile)
+  joué par des robots maladroits : plus d'étoiles aux mini-jeux, combats des pigeons et des vampires gagnés.
+  Les autres tests vérifient le niveau Normal.
 - `tests/test_borders.gd` : pousse le cochon contre chaque bord du pré et vérifie qu'il ne peut pas sortir.
 - `tests/test_battle.gd` : défaite, peluches gardiennes, tirs, nids, ramassage des flèches, victoire,
   dialogue Game Boy et écran de défaite.

@@ -10,6 +10,7 @@ var _errors := 0
 func _initialize() -> void:
 	var game: Node = root.get_node("Game")
 	game.save_path = "user://test_save.json"  # ne pas écraser la vraie partie
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	game.reset()
 	_check(not game.can_act("camp"), "pas d'action avant d'avoir les objets")
 	_check(game.step_count() == Recipe.STEPS.size() - 1, "sans l'œuf d'or, l'étape cachée n'est pas comptée")

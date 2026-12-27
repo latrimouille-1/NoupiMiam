@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 	if (surprised and _oink_time > 0.3) or _oink_time <= 0.0:
 		_oink()  # il grogne de temps en temps, et aussitôt quand on le surprend
 	if scared:
-		velocity = (global_position - player.global_position).normalized() * flee_speed
+		velocity = (global_position - player.global_position).normalized() * flee_speed * Game.pace()
 	else:
 		_wander_time -= delta
 		if _wander_time <= 0.0:

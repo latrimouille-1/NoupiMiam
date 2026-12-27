@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.get_node("Game").save_path = "user://test_save.json"
+	root.get_node("Game").difficulty = "normal"  # les réglages testés sont ceux du niveau « Normal »
 	Dosage = load("res://scripts/minigames/dosage.gd")
 	Basting = load("res://scripts/minigames/basting.gd")
 	Cooking = load("res://scripts/minigames/cooking.gd")

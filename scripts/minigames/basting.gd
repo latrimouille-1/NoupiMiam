@@ -11,7 +11,7 @@ const GLAZE := Color(0.62, 0.33, 0.12, 0.7)
 
 var cells := {}                   # pixels du cochon à couvrir : Vector2i -> true
 var painted := {}                 # Vector2i -> true
-var time_left := DURATION
+var time_left := DURATION * Game.tolerance()
 var _brush = null                 # dernière position du pinceau (Vector2) ou null
 var _sound_time := 0.0
 
@@ -112,7 +112,7 @@ func _draw_game() -> void:
 	var font := get_theme_default_font()
 	var bar := Rect2(size.x / 2.0 - 80, size.y - 58, 160, 6)
 	draw_rect(bar, Color(0.2, 0.2, 0.25))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(time_left / DURATION, 0, 1), bar.size.y)),
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(time_left / (DURATION * Game.tolerance()), 0, 1), bar.size.y)),
 			Color(0.87, 0.44, 0.15))
 	draw_rect(bar, Color.WHITE, false, 1.0)
 	draw_string(font, Vector2(0, size.y - 64), "Couvert : %d %%" % roundi(coverage() * 100.0),

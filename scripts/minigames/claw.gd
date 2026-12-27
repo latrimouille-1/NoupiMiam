@@ -92,7 +92,7 @@ func claw_max() -> float:
 
 
 func _new_try() -> void:
-	_speed = randf_range(SPEED_MIN, SPEED_MAX)
+	_speed = randf_range(SPEED_MIN, SPEED_MAX) * Game.pace()
 	state = State.AIM
 	closed = false
 	depth = 0.0
@@ -101,9 +101,10 @@ func _new_try() -> void:
 
 
 static func grab_result(distance: float, egg := false) -> String:
-	if distance <= (EGG_CATCH if egg else CATCH_DISTANCE):
+	var k := Game.tolerance()
+	if distance <= (EGG_CATCH if egg else CATCH_DISTANCE) * k:
 		return "catch"
-	if distance <= (EGG_SLIP if egg else SLIP_DISTANCE):
+	if distance <= (EGG_SLIP if egg else SLIP_DISTANCE) * k:
 		return "slip"
 	return "miss"
 

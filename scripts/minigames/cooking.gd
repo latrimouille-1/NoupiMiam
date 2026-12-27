@@ -55,9 +55,9 @@ func _process(delta: float) -> void:
 
 ## Fait avancer la cuisson (séparé de _process pour les tests).
 func simulate(delta: float) -> void:
-	heat = maxf(0.05, heat - HEAT_DECAY * delta)
+	heat = maxf(0.05, heat - HEAT_DECAY * Game.pace() * delta)
 	exposure += delta
-	var rate := COOK_RATE * heat * (1.0 + exposure * EXPOSURE_BOOST)
+	var rate := COOK_RATE * Game.pace() * heat * (1.0 + exposure * EXPOSURE_BOOST)
 	sides[down] = minf(CHARRED, sides[down] + rate * delta)
 	if sides[down] >= CHARRED:
 		finish(1, "Oh non, le cochon est carbonisé !\nPense à le tourner plus souvent.")

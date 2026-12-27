@@ -97,7 +97,7 @@ func simulate(delta: float) -> void:
 		state = "play"
 		return
 	_light(melody[_shown])
-	_timer = NOTE_TIME
+	_timer = NOTE_TIME / Game.pace()
 
 
 static func stars_for(mistake_count: int) -> int:
