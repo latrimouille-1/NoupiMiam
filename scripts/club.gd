@@ -11,6 +11,8 @@ const THIBO := preload("res://assets/sprites/vamp_thibo.png")
 const FONT := preload("res://assets/fonts/DejaVuSansMono-Bold.ttf")
 const WORLD := Vector2(512, 336)
 const BPM := 128.0
+const CUSTOM_MUSIC := ["res://assets/music/club.ogg", "res://assets/music/club.mp3", "res://assets/music/club.wav"]
+const CUSTOM_BPM := 128.0          ## tempo de sa propre musique (à ajuster pour que les danseurs suivent le rythme)
 const START := Vector2(256, 300)            ## juste après la porte
 const FLOOR := Rect2(144, 112, 224, 128)    ## la piste de danse (dalles lumineuses)
 const WALK := Rect2(56, 70, 392, 250)       ## là où les personnages du combat peuvent aller
@@ -58,8 +60,8 @@ func _ready() -> void:
 	_shade = CanvasModulate.new()
 	add_child(_shade)
 	_music = AudioStreamPlayer.new()
-	_music.stream = Sfx.stream("techno_inside")
-	_music.volume_db = -5.0
+	_music.stream = club_music()
+	_music.volume_db = -5.0 if _music.stream == Sfx.stream("techno_inside") else -3.0
 	add_child(_music)
 	_music.play()
 	spots = {"dancefloor": FLOOR.get_center(), "dj": Vector2(256, 92), "cloakroom": Vector2(62, 136)}
@@ -266,13 +268,34 @@ func _draw_neon() -> void:
 
 # --- Chaque image -----------------------------------------------------------------------
 
+## Sa propre musique pour le club : un fichier posé dans assets/music/ (club.ogg, club.mp3 ou club.wav).
+## Il joue en boucle à la place de la techno du jeu. Sans fichier, c'est la techno du jeu.
+## (assets/music/ n'est pas envoyé sur GitHub : la musique reste sur l'ordinateur où on exporte l'APK.)
+static func club_music() -> AudioStream:
+	for path in CUSTOM_MUSIC:
+		if ResourceLoader.exists(path):
+			var stream: AudioStream = load(path)
+			if stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+				stream.loop = true
+			elif stream is AudioStreamWAV:
+				stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				stream.loop_end = int(stream.get_length() * stream.mix_rate)
+			return stream
+	return Sfx.stream("techno_inside")
+
+
+## Le tempo sur lequel les danseurs et les lumières bougent.
+func music_bpm() -> float:
+	return BPM if _music == null or _music.stream == Sfx.stream("techno_inside") else CUSTOM_BPM
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	_time += delta
 	if _music.playing:
-		beat = _music.get_playback_position() * BPM * _music.pitch_scale / 60.0
+		beat = _music.get_playback_position() * music_bpm() * _music.pitch_scale / 60.0
 	else:
-		beat += delta * BPM / 60.0
+		beat += delta * music_bpm() / 60.0
 	var k := fmod(beat, 1.0)
 	if battle == null:
 		for i in dancers.size():

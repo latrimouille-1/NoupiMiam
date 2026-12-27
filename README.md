@@ -13,6 +13,10 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 - Fin du méchoui : après le dernier mot du chef, un petit train de nuit emmène l'héroïne et sa bande à Berlin
   (« Méchoui terminé ! », les étoiles, « Direction Berlin… » ; toucher l'écran passe l'animation). L'écran de fin
   du méchoui garde un bouton « Direction Berlin ».
+- **Sa propre musique dans le club** (usage privé) : poser un fichier `club.ogg` (ou `.mp3`, `.wav`) dans
+  `assets/music/`, puis exporter l'APK. Il remplace la techno du club et joue en boucle ; régler son tempo
+  avec `CUSTOM_BPM` en haut de `scripts/club.gd` pour que les danseurs suivent. Ce dossier n'est pas envoyé
+  sur GitHub.
 - **Difficulté**, en bas du menu : Très facile, Facile, Normal (le jeu tel qu'il a été réglé jusqu'à la v0.16.1)
   ou Difficile. Le choix est sauvegardé et vaut pour les deux niveaux ; on peut en changer à tout moment.
   - Mini-jeux : fenêtres de rythme et zones de précision plus larges, plus de temps, curseurs et mélodies plus

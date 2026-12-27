@@ -6,3 +6,7 @@
 export_credentials.cfg
 /build/
 *.keystore
+
+# Musique perso du club (usage privé) : reste en local, pas sur GitHub
+/assets/music/*
+!/assets/music/LISEZMOI.txt

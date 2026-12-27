@@ -1,0 +1,8 @@
+Musique du club (Berlin)
+
+Pose ici ton propre fichier, nommé club.ogg (conseillé), club.mp3 ou club.wav.
+Il remplace la techno du jeu dans le club et joue en boucle.
+Les danseurs et les lumières suivent le tempo CUSTOM_BPM, en haut de scripts/club.gd :
+mets-y le tempo du morceau.
+
+Ce dossier n'est pas envoyé sur GitHub (.gitignore) : la musique reste là où tu exportes l'APK.
