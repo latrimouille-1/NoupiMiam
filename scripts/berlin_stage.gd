@@ -115,7 +115,12 @@ func _update_action() -> void:
 			and player.global_position.distance_to(spots[spot]) <= SPOT_RADIUS
 	action_button.visible = show
 	if show:
-		action_button.text = Game.berlin_step().get("action", "Action")
+		action_button.text = action_text()
+
+
+## Le texte du bouton d'action (à redéfinir pour un bouton propre à la scène, comme « Entrer »).
+func action_text() -> String:
+	return Game.berlin_step().get("action", "Action")
 
 
 ## Le lieu de l'étape en cours, s'il est dans cette scène ; sinon "".

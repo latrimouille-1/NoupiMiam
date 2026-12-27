@@ -73,6 +73,8 @@ func _ready() -> void:
 	_later_button.offset_top -= 34
 	_later_button.offset_bottom -= 34
 	_new_try()
+	if Game.tokens <= 0:  # plus de jeton (partie quittée pendant le dernier essai) : on termine l'étape
+		_end_try.call_deferred()
 
 
 func machine_rect() -> Rect2:
@@ -279,7 +281,15 @@ func _end_try() -> void:
 		_new_try()
 		return
 	state = State.OVER
+	var stars := 3 if not won.is_empty() or _egg_won else 1
 	var message := "Plus de jetons ! "
+	if won.is_empty() and not _egg_won and Game.plushies.is_empty() and not Game.golden_egg:
+		# Personne ne repart les mains vides : la machine lâche une peluche toute seule.
+		var gift: String = Plushies.ORDER.pick_random()
+		won.append(gift)
+		Game.add_plushie(gift)
+		Sfx.play("powerup", 0.0)
+		message += "La machine a eu pitié : une peluche tombe toute seule dans la trappe ! "
 	if _egg_won:
 		var names := won.map(func(id: String) -> String: return Plushies.plush_name(id))
 		message += "Tu as gagné l'Œuf d'or%s ! Pose-le près du feu de camp." % ((", " + ", ".join(names)) if not won.is_empty() else "")
@@ -288,7 +298,7 @@ func _end_try() -> void:
 	else:
 		var names := won.map(func(id: String) -> String: return Plushies.plush_name(id))
 		message += "Tu as gagné : %s. À table !" % ", ".join(names)
-	finish(3 if not won.is_empty() or _egg_won else 1, message, false)
+	finish(stars, message, false)
 
 
 func _say(text: String, color: Color) -> void:

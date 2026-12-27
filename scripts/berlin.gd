@@ -34,6 +34,7 @@ var _refuse_timer := REFUSE_EVERY
 var _pitch_cooldown := 0.0               ## secondes avant qu'il refasse son discours à l'héroïne
 var _notes: Array = []                    # notes de musique qui s'envolent du club : [position, âge]
 var _note_timer := 0.0
+var _entering := false
 
 
 func _ready() -> void:
@@ -67,7 +68,7 @@ func _ready() -> void:
 	add_child(_music)
 	_music.play()
 	spots = {"busker": BUSKER_POS + Vector2(0, 14), "wall": City._px(City.GRAFFITI_WALL).get_center() + Vector2(0, 22),
-			"bouncer": BOUNCER_POS + Vector2(-6, 12)}
+			"bouncer": BOUNCER_POS + Vector2(-6, 12), "door": DOOR_IN + Vector2(4, 10)}
 	var first_visit: bool = Game.berlin_position == null
 	setup_stage("street", size, START, Game.berlin_position)
 	var door := Area2D.new()
@@ -87,8 +88,38 @@ func _ready() -> void:
 		_intro.call_deferred()
 
 
+## Le videur a dit « Rein. » mais l'étape suivante est dans le club : on guide vers la porte d'acier.
+func _door_step() -> bool:
+	return Game.berlin_done("bouncer") and not Game.berlin_finished() and Game.berlin_step().get("place", "") == "club"
+
+
+func current_spot() -> String:
+	return "door" if _door_step() else super()
+
+
+func action_text() -> String:
+	return "Entrer" if _door_step() else super()
+
+
+func _on_action() -> void:
+	if _door_step():
+		enter_club()
+		return
+	super()
+
+
+func refresh_objective() -> void:
+	super()
+	if _door_step():
+		objective.text = "Étape %d/%d · Entre dans le Bunker : la porte d'acier est ouverte, juste à côté du videur !" % [
+			Game.berlin_index + 1, Story.STEPS.size()]
+
+
 ## Entre au club (la porte d'acier est ouverte).
 func enter_club() -> void:
+	if _entering or not is_inside_tree():  # la porte et le bouton « Entrer » en même temps : une seule fois
+		return
+	_entering = true
 	Game.berlin_position = FROM_CLUB
 	Game.save_game(false)
 	get_tree().change_scene_to_file("res://scenes/club.tscn")

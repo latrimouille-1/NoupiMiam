@@ -4,10 +4,15 @@ Petit jeu 2D de quêtes : aider le chef à préparer un méchoui de cochon de la
 
 Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 
-## Version actuelle (v0.17)
+## Version actuelle (v0.18)
 - Au lancement, un **menu** présente les niveaux : touche une carte pour jouer. Chaque carte montre où l'on en est
   (étape en cours, ou étoiles si c'est fini). Un bouton « Menu » (en haut à droite) ramène au menu ; chaque niveau
   garde sa sauvegarde.
+- **Effacer la partie** (en haut à droite du menu, avec confirmation) : les deux niveaux recommencent à zéro,
+  peluches et Barbu compris ; la difficulté et le son sont gardés.
+- Fin du méchoui : après le dernier mot du chef, un petit train de nuit emmène l'héroïne et sa bande à Berlin
+  (« Méchoui terminé ! », les étoiles, « Direction Berlin… » ; toucher l'écran passe l'animation). L'écran de fin
+  du méchoui garde un bouton « Direction Berlin ».
 - **Difficulté**, en bas du menu : Très facile, Facile, Normal (le jeu tel qu'il a été réglé jusqu'à la v0.16.1)
   ou Difficile. Le choix est sauvegardé et vaut pour les deux niveaux ; on peut en changer à tout moment.
   - Mini-jeux : fenêtres de rythme et zones de précision plus larges, plus de temps, curseurs et mélodies plus
@@ -72,6 +77,8 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
       à côté du chef : la pince va et vient, on la lâche pile au-dessus d'une peluche pour l'attraper (un peu à
       côté, elle glisse en remontant). Trois peluches, d'après de vraies peluches : le Panda, le Vieux nounours
       et l'Ourson en pyjama. « Plus tard » ferme la pince sans finir l'étape. Pas d'étoiles pour ce mini-jeu.
+      Plus de jetons sans aucune peluche : la machine en lâche une toute seule. Si la partie a été quittée
+      pendant le dernier essai, rouvrir la pince termine l'étape (plus de blocage).
       Pièce cachée : un **Œuf d'or**, un seul dans la vitrine, plus petit, qui roule d'un côté à l'autre et qu'il
       faut attraper presque au pixel près. Attrapé, il se dévoile (« PIÈCE CACHÉE ! ») et va dans le sac.
       Étape cachée **Couver l'œuf d'or** (seulement si on l'a attrapé) : le poser près du feu de camp.
@@ -106,7 +113,7 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
       Avec l'œuf d'or, le Barbu reste après la victoire : il s'attable, prend une bouchée (« Miam ! ») à la fin
       du quiz et apparaît sur l'écran de fin à côté des peluches.
       Écran de fin : les étoiles des 10 mini-jeux (1 à 3 chacun, 30 au total) et l'appréciation du méchoui
-      (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer »
+      (« Correct », « Délicieux ! », « Digne d'un grand chef ! »), avec « Rejouer » et « Direction Berlin »
 
 ### Niveau 2 : Nuit techno (Berlin)
 - Berlin la nuit : béton, deux rues qui se croisent (lignes blanches, passages piétons, feu piéton à petit
@@ -127,7 +134,8 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
   2. **Le mur tagué** (« Taguer ») : 12 points dessinent un « N » ; on les touche en rythme (100 BPM). Ensuite
      un « NOUPI » rose orne le mur.
   3. **Passer le videur** (« Tenter ») : choisir sa tenue (noir, lunettes noires, bottes) et répondre à ses
-     questions (« Qui joue ce soir ? »). Il s'écarte : « Rein. » On entre dans le club par la porte d'acier.
+     questions (« Qui joue ce soir ? »). Il s'écarte : « Rein. » L'objectif montre la porte d'acier, juste à côté
+     du videur, et un bouton « Entrer » y apparaît.
 - Le club (le Bunker, `scenes/club.tscn`) : piste à dalles lumineuses qui changent au rythme, lasers, lumières
   colorées qui tournent, cabine du DJ sur la scène, enceintes, bar, vestiaire ; dix fêtards dansent, la bande aussi.
   4. **La piste de danse** (« Danser ») : jeu de rythme à 3 couloirs sur la techno du club (128 BPM).
@@ -149,7 +157,8 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
        biniou), une onde qui repousse et étourdit.
      - Le Barbu (toutes les 5 s) et les peluches (toutes les 9 s) guérissent les fêtards mordus près d'eux.
      - Victoire : Alex s'enfuit (« Meine Pillen ! »), la fête reprend, tableau des étoiles des 6
-       mini-jeux, avec « Continuer la fête », « Rejouer Berlin » et « Menu ».
+       mini-jeux, avec « Continuer la fête », « Rejouer Berlin » et « Menu ». C'est la fin du niveau 2 : le
+       niveau 3 n'existe pas encore.
 - Le menu montre l'étape de Berlin (ou les étoiles) et reprend au club si l'on y est déjà entré.
 
 ## Structure
@@ -196,6 +205,9 @@ Installer le jeu sur un téléphone : voir [INSTALL.md](INSTALL.md).
 - `tests/test_berlin.gd` : le menu, toute l'histoire de Berlin (rue, club, invasion, vestiaire), un combat gagné
   par un robot puis un combat perdu, la bande qui suit l'héroïne, les sauvegardes des deux niveaux.
 - `tests/test_berlin_minigames.gd` : les six mini-jeux de Berlin joués bien, moyennement et mal.
+- `tests/test_flow.gd` : les enchaînements et les blocages : la pince sans jeton, « Effacer la partie », le train
+  du méchoui vers Berlin, la porte du club, la fin de Berlin.
+- `scripts/stage_transition.gd` : le petit train de nuit d'un niveau à l'autre.
 - `tests/test_difficulty.gd` : le choix de la difficulté (menu, sauvegarde), puis le niveau Facile (et Très facile)
   joué par des robots maladroits : plus d'étoiles aux mini-jeux, combats des pigeons et des vampires gagnés.
   Les autres tests vérifient le niveau Normal.

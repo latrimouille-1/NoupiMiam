@@ -12,6 +12,9 @@ const Plushies := preload("res://scripts/plushies.gd")
 const Battle := preload("res://scripts/battle.gd")
 const Invasion := preload("res://scripts/invasion.gd")
 const GameOver := preload("res://scripts/game_over.gd")
+const MenuScript := preload("res://scripts/menu.gd")
+const Transition := preload("res://scripts/stage_transition.gd")
+const BERLIN_DELAY := 3.5         ## secondes pour lire le dernier mot du chef avant le train pour Berlin
 ## Arbres où les pigeons pirates font leurs nids (des arbres décoratifs du pré).
 const NEST_CELLS := [Vector2i(5, 14), Vector2i(22, 6), Vector2i(12, 19), Vector2i(35, 8)]
 const BATTLE_SHADE := Color(0.88, 0.85, 0.95)
@@ -70,6 +73,7 @@ func _ready() -> void:
 	Game.pops_changed.connect(func() -> void: _sync_pops.call_deferred(true))
 	action_button.pressed.connect(_on_action)
 	$UI/End/Box/Restart.pressed.connect(_on_restart)
+	_add_berlin_button()
 	sound_button.pressed.connect(_on_sound_toggled)
 	vibration_button.pressed.connect(_on_vibration_toggled)
 
@@ -205,6 +209,29 @@ func _on_step_changed() -> void:
 			text += "\n" + next
 	_show_dialogue(text)
 	_refresh_ui()
+	if Game.is_finished() and Game.step_index > 0:  # le méchoui vient de se terminer : en route pour Berlin
+		_go_to_berlin_soon()
+
+
+## Le méchoui est fini : on laisse lire le dernier mot du chef, puis le train de nuit part pour Berlin.
+func _go_to_berlin_soon() -> void:
+	await get_tree().create_timer(BERLIN_DELAY).timeout
+	if is_inside_tree() and Game.is_finished():
+		go_to_berlin()
+
+
+## Le petit train de nuit, puis Berlin (la rue, ou le club si elle y était déjà entrée).
+func go_to_berlin() -> void:
+	if get_tree().root.get_children().any(func(n): return n.get_script() == Transition):
+		return
+	Game.save_game()
+	var rating := Game.rating()
+	var transition: CanvasLayer = Transition.new()
+	transition.title = "Méchoui terminé !"
+	transition.subtitle = "%d étoiles sur %d · %s" % [rating[0], rating[1], rating[2]]
+	transition.destination = "Direction Berlin pour une nuit techno…"
+	transition.next_scene = MenuScript.berlin_scene()
+	get_tree().root.add_child(transition)
 
 
 ## Pièces de l'arc jaillies (Game.pops) : on fait apparaître celles qui manquent dans le pré.
@@ -420,6 +447,27 @@ func _add_version_label() -> void:
 	$UI.add_child(menu)
 
 
+## Écran de fin : « Direction Berlin », à côté de « Rejouer ».
+func _add_berlin_button() -> void:
+	var restart: Button = $UI/End/Box/Restart
+	var row := HBoxContainer.new()
+	row.name = "Buttons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	var box: VBoxContainer = $UI/End/Box
+	box.add_child(row)
+	box.move_child(row, restart.get_index())
+	restart.reparent(row)
+	var berlin := Button.new()
+	berlin.name = "Berlin"
+	berlin.text = "Direction Berlin"
+	berlin.custom_minimum_size = restart.custom_minimum_size
+	berlin.focus_mode = Control.FOCUS_NONE
+	berlin.add_theme_font_size_override("font_size", 11)
+	berlin.pressed.connect(go_to_berlin)
+	row.add_child(berlin)
+
+
 ## Écran de fin : la collection de peluches, au-dessus de « Rejouer ».
 func _add_end_collection() -> void:
 	var box: VBoxContainer = $UI/End/Box
@@ -428,7 +476,7 @@ func _add_end_collection() -> void:
 	collection.alignment = BoxContainer.ALIGNMENT_CENTER
 	collection.add_theme_constant_override("separation", 4)
 	box.add_child(collection)
-	box.move_child(collection, $UI/End/Box/Restart.get_index())
+	box.move_child(collection, box.get_node("Buttons").get_index())
 
 
 ## stars < 0 : mini-jeu quitté avant la fin (« Plus tard » à la pince) ; l'étape reste à faire.

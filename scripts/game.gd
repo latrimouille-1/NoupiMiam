@@ -208,6 +208,15 @@ func reset() -> void:
 	step_changed.emit()
 
 
+## Tout recommencer à zéro : les deux niveaux, les peluches et le Barbu qui suivent l'héroïne.
+## Les réglages (difficulté, son, vibreur) sont gardés.
+func reset_all() -> void:
+	crew_plushies = {}
+	crew_barbu = false
+	reset()
+	reset_berlin()
+
+
 func set_difficulty(level: String) -> void:
 	if not level in DIFFICULTIES or level == difficulty:
 		return

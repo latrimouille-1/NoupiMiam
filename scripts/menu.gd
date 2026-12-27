@@ -15,6 +15,8 @@ const CARD_SIZE := Vector2(150, 118)
 
 var cards: Array[Button] = []
 var difficulty_buttons := {}       ## niveau de difficulté -> son bouton
+var reset_button: Button
+var confirm_panel: PanelContainer   ## « Tout effacer ? » (caché tant qu'on n'a pas touché le bouton)
 var _time := 0.0
 var _stars: Array[Vector2] = []
 
@@ -39,6 +41,7 @@ func _ready() -> void:
 		row.add_child(card)
 		cards.append(card)
 	_difficulty_row()
+	_reset_controls()
 	var version := Label.new()
 	version.text = "v%s" % ProjectSettings.get_setting("application/config/version", "?")
 	version.add_theme_font_size_override("font_size", 8)
@@ -52,6 +55,62 @@ func _ready() -> void:
 	version.offset_bottom = -1.0
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(version)
+
+
+## « Effacer la partie », en haut à gauche, avec une confirmation : on ne l'efface pas par erreur.
+func _reset_controls() -> void:
+	reset_button = Button.new()
+	reset_button.text = "Effacer la partie"
+	reset_button.focus_mode = FOCUS_NONE
+	reset_button.add_to_group("touch_ui")
+	reset_button.add_theme_font_size_override("font_size", 9)
+	reset_button.anchor_left = 1.0
+	reset_button.anchor_right = 1.0
+	reset_button.offset_left = -92.0  # en haut à droite, loin du titre
+	reset_button.offset_right = -6.0
+	reset_button.offset_top = 6.0
+	reset_button.offset_bottom = 24.0
+	reset_button.pressed.connect(func() -> void: confirm_panel.show())
+	add_child(reset_button)
+	confirm_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.08, 0.16, 0.97)
+	style.set_border_width_all(2)
+	style.border_color = Color(1.0, 0.4, 0.45)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+	confirm_panel.add_theme_stylebox_override("panel", style)
+	confirm_panel.set_anchors_and_offsets_preset(PRESET_CENTER)
+	confirm_panel.grow_horizontal = GROW_DIRECTION_BOTH
+	confirm_panel.grow_vertical = GROW_DIRECTION_BOTH
+	confirm_panel.add_to_group("touch_ui")
+	confirm_panel.hide()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	confirm_panel.add_child(box)
+	box.add_child(_text("Tout effacer ?", 13, Color(1.0, 0.6, 0.6)))
+	var info := _text("Le Méchoui et Berlin recommencent à zéro,\npeluches et Barbu compris.\nLa difficulté et le son sont gardés.", 9, Color(0.9, 0.9, 0.95))
+	box.add_child(info)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	for spec in [["Effacer", reset_everything], ["Annuler", func() -> void: confirm_panel.hide()]]:
+		var button := Button.new()
+		button.text = spec[0]
+		button.focus_mode = FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 11)
+		button.custom_minimum_size = Vector2(70, 22)
+		button.pressed.connect(spec[1])
+		row.add_child(button)
+	add_child(confirm_panel)
+
+
+## Efface tout et recharge le menu (les cartes affichent « nouvelle partie »).
+func reset_everything() -> void:
+	Game.reset_all()
+	Sfx.play("oops", 0.0)
+	get_tree().reload_current_scene()
 
 
 ## La difficulté : une rangée de boutons sous les cartes ; celui du niveau choisi est allumé.
@@ -166,13 +225,16 @@ static func status(stage_id: String) -> String:
 	return ""
 
 
+## La scène où reprendre Berlin : la rue, ou le club si elle y est déjà entrée.
+static func berlin_scene() -> String:
+	return "res://scenes/club.tscn" if Game.berlin_done("bouncer") else "res://scenes/berlin.tscn"
+
+
 func open(stage_id: String) -> void:
 	for stage in STAGES:
 		if stage["id"] == stage_id:
 			Sfx.play("pickup", 0.0)
-			var scene: String = stage["scene"]
-			if stage_id == "berlin" and Game.berlin_done("bouncer"):
-				scene = "res://scenes/club.tscn"  # elle est déjà entrée dans le club
+			var scene: String = berlin_scene() if stage_id == "berlin" else stage["scene"]
 			get_tree().change_scene_to_file(scene)
 
 

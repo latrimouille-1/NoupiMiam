@@ -443,6 +443,12 @@ func _show_end() -> void:
 		name.add_theme_font_size_override("font_size", 9)
 		grid.add_child(name)
 		grid.add_child(MiniGame.star_row(Game.berlin_scores.get(id, 0), 3))
+	var next := Label.new()
+	next.text = "C'est la fin du niveau 2 : le niveau 3 arrive bientôt !"
+	next.add_theme_font_size_override("font_size", 9)
+	next.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(next)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
